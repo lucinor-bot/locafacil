@@ -280,6 +280,19 @@ async function api(req, env, ctx, url) {
     return json({ id });
   }
 
+  // Link temporário e público de um arquivo (para enviar por WhatsApp)
+  if (p === '/api/link' && m === 'POST') {
+    const { id, dias } = await corpo();
+    if (!/^arq_[a-f0-9]+$/.test(String(id || ''))) return erro('invalid', 'Arquivo inválido.');
+    const meta = await env.ARQ.getWithMetadata(id, 'stream');
+    if (!meta.value) return erro('not_found', 'Arquivo não encontrado.', 404);
+    await meta.value.cancel?.();
+    const d = Math.min(30, Math.max(1, +dias || 7));
+    const token = aleatorio(16);
+    await env.ARQ.put('lnk_' + token, id, { expirationTtl: d * 86400, metadata: { por: u.email, em: agora() } });
+    return json({ url: `${url.origin}/d/${token}`, dias: d });
+  }
+
   // IA
   if (p === '/api/ia' && m === 'GET') {
     const chave = await ajuste(env, 'claude_chave');
@@ -362,6 +375,14 @@ export default {
           if (origem && origem !== url.origin) return erro('forbidden', 'Origem não permitida.', 403);
         }
         return await api(req, env, ctx, url);
+      }
+      if (url.pathname.startsWith('/d/')) {
+        const token = url.pathname.slice(3).replace(/[^a-f0-9]/g, '');
+        const id = token ? await env.ARQ.get('lnk_' + token) : null;
+        if (!id) return new Response('Este link expirou ou não existe. Peça um novo à imobiliária.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        const { value, metadata } = await env.ARQ.getWithMetadata(id, 'arrayBuffer');
+        if (!value) return new Response('Arquivo não encontrado.', { status: 404 });
+        return new Response(value, { headers: { 'content-type': metadata?.tipo || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(metadata?.nome || 'documento')}`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
       }
       if (url.pathname.startsWith('/_blob/')) {
         if (!(await usuarioDaSessao(req, env))) return new Response('Faça login no LocaFácil para ver este arquivo.', { status: 401 });
