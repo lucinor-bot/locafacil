@@ -84,6 +84,7 @@ dialog h3{font-size:22px;margin-bottom:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:15px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.rfbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:8px 0}.rfbar label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}.rfbar select,.rfbar input{min-width:150px;max-width:260px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack tfoot tr{border:0}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').tHead;c.dataset.l=h?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -155,7 +156,22 @@ function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="
 function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'painel';nav();$('#main').innerHTML=(warn())+SHELL[cur]();body()}
 function warn(){return live?'':`<div class="note" id="warn">${db===null&&loaded.size===0&&!demoMsg?'Conectando ao servidor…':'Modo sem conexão: o que você cadastrar agora fica só nesta tela e se perde ao fechar. Verifique sua internet e recarregue a página.'}</div>`}
 let demoMsg=false;
-function body(){const b=$('#vb');if(b)b.innerHTML=BODY[cur]()}
+function body(){const b=$('#vb');if(!b)return;const a=document.activeElement,af=a?.dataset?.tf,ps=af!=null&&a.selectionStart;b.innerHTML=BODY[cur]();tabFiltros(b);
+  if(af!=null){const e=b.querySelector(`[data-tf="${af}"]`);if(e){e.focus();try{e.setSelectionRange(ps,ps)}catch{}}}}
+/* filtros por coluna nas tabelas das telas (relatórios usam relTable) */
+let tabFilt={};
+const tdTxt=td=>{const c=td.cloneNode(true);c.querySelectorAll('button,select,input,.tag').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()};
+function tabFiltros(root){root.querySelectorAll('table.stack:not(#relTab)').forEach((t,ti)=>{const rows=[...(t.tBodies[0]?.rows||[])];if(rows.length<3||!t.tHead)return;
+  const key=cur+'|'+ti+'|'+[...t.tHead.rows[0].cells].map(c=>c.textContent).join('|');const st=tabFilt[key]||(tabFilt[key]={});
+  const cols=[...t.tHead.rows[0].cells].map((th,i)=>{const h=th.textContent.trim();if(!h)return null;const vs=rows.map(r=>r.cells[i]?tdTxt(r.cells[i]):'');if(vs.every(v=>!v))return null;
+    const u=[...new Set(vs.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(u.length<2)return null;return {i,h,vs,sel:u.length<=25&&u.every(v=>v.length<=40),u}}).filter(Boolean);
+  if(!cols.length)return;
+  const bar=document.createElement('div');bar.className='rfbar';
+  bar.innerHTML='<span class="sub">Filtrar a tabela:</span>'+cols.map(c=>c.sel?`<label>${esc(c.h)}<select data-tf="${ti}-${c.i}"><option value="">Todos</option>${c.u.map(v=>`<option${st[c.i]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:`<label>${esc(c.h)}<input type="search" data-tf="${ti}-${c.i}" placeholder="Filtrar ${esc(c.h.toLowerCase())}" value="${esc(st[c.i]||'')}"></label>`).join('')+'<button type="button" class="tf-limpar">Limpar filtros</button><span class="sub tf-cont"></span>';
+  (t.closest('.scroll')||t).before(bar);
+  const ap=()=>{let n=0;rows.forEach((r,k)=>{const ok=cols.every(c=>{const f=st[c.i];return !f||(c.sel?c.vs[k]===f:c.vs[k].toLowerCase().includes(f.toLowerCase()))});r.hidden=!ok;if(ok)n++});bar.querySelector('.tf-cont').textContent=Object.values(st).some(Boolean)?`${n} de ${rows.length}`:''};
+  bar.addEventListener('input',e=>{const d=e.target.dataset.tf;if(!d)return;st[+d.split('-')[1]]=e.target.value;ap()});
+  bar.querySelector('.tf-limpar').onclick=()=>{for(const k in st)delete st[k];bar.querySelectorAll('[data-tf]').forEach(x=>x.value='');ap()};ap()})}
 function refresh(){body()}
 addEventListener('hashchange',route);
 
@@ -264,10 +280,21 @@ SHELL.relatorios=()=>{const t=today();return `<div class="bar"><h2>Relatórios</
 <div class="bar"><div class="f"><label>De<input id="d1" type="date" value="${ym(t)}-01"></label><label>Até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Proprietário<select id="fp"></select></label></div></div><div id="vb"></div>
 <details style="margin-top:40px"><summary class="sub" style="cursor:pointer">Manutenção dos dados</summary><div class="acts" style="justify-content:flex-start;margin-top:10px"><button data-a="exemplo">Carregar dados de exemplo</button><button class="d" data-a="limpar-exemplo">Apagar dados de exemplo</button><button data-a="backup">Baixar cópia de segurança (JSON)</button></div></details>`};
 const props=()=>S.clientes.filter(c=>c.tipo==='proprietario').sort((a,b)=>a.nome.localeCompare(b.nome));
-function relTable(head,rows,foot,num_){relData={head,rows};
+let relFilt={};
+function relTable(head,rows,foot,num_){const key=head.join('|');if(relFilt.key!==key)relFilt={key,v:{},tp:{}};relData={head,rows,all:rows,num:num_||[]};
   if(!rows.length)return '<div class="empty">Nada encontrado no período.</div>';
   const n=new Set(num_||[]);
-  return `<div class="scroll"><table class="stack"><thead><tr>${head.map((h,i)=>`<th class="${n.has(i)?'n':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${n.has(i)?'n':''}">${n.has(i)?R(c):esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td class="${n.has(i)?'n':''}">${typeof c==='number'?R(c):esc(c)}</td>`).join('')}</tr></tfoot>`:''}</table></div>`}
+  const fs=head.map((h,i)=>{if(n.has(i))return '';const vals=[...new Set(rows.map(r=>String(r[i]??'')))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(vals.length<2)return '';const cur=relFilt.v[i]||'';relFilt.tp[i]=vals.length<=25?'s':'t';
+    return vals.length<=25?`<label>${esc(h)}<select data-rf="${i}"><option value="">Todos</option>${vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:`<label>${esc(h)}<input type="search" data-rf="${i}" placeholder="Filtrar ${esc(h.toLowerCase())}" value="${esc(cur)}"></label>`}).join('');
+  relData.rows=rows.filter(relOk);setTimeout(relAplica,0);
+  return `${fs?`<div class="rfbar"><span class="sub">Filtrar a tabela:</span>${fs}<button type="button" data-a="rf-limpar">Limpar filtros</button></div>`:''}<div class="scroll"><table class="stack" id="relTab"><thead><tr>${head.map((h,i)=>`<th class="${n.has(i)?'n':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,k)=>`<tr data-k="${k}">${r.map((c,i)=>`<td class="${n.has(i)?'n':''}">${n.has(i)?R(c):esc(c)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot>${foot?`<tr class="rf-orig">${foot.map((c,i)=>`<td class="${n.has(i)?'n':''}">${typeof c==='number'?R(c):esc(c)}</td>`).join('')}</tr>`:''}<tr class="rf-tot" hidden>${head.map((h,i)=>`<td class="${n.has(i)?'n':''}"></td>`).join('')}</tr></tfoot></table></div>`}
+const relOk=r=>Object.keys(relFilt.v).every(i=>{const f=relFilt.v[i];if(!f||!relFilt.tp[i])return true;const c=String(r[i]??'');return relFilt.tp[i]==='s'?c===f:c.toLowerCase().includes(f.toLowerCase())});
+function relAplica(){const t=$('#relTab');if(!t||!relData?.all)return;const ks=Object.keys(relFilt.v).filter(i=>relFilt.v[i]&&relFilt.tp[i]),ok=relOk;
+  const vis=[];for(const tr of t.tBodies[0].rows){const r=relData.all[+tr.dataset.k],s=ok(r);tr.hidden=!s;if(s)vis.push(r)}
+  relData.rows=vis;const o=t.querySelector('.rf-orig'),tt=t.querySelector('.rf-tot');if(o)o.hidden=!!ks.length;tt.hidden=!ks.length;
+  if(ks.length){const n=new Set(relData.num),cs=tt.cells,h=relData.head;for(let i=0;i<cs.length;i++)cs[i].textContent=n.has(i)?R(vis.reduce((s,r)=>s+num(r[i]),0)):'';
+    const ic=h.indexOf('Crédito'),id=h.indexOf('Débito');cs[0].textContent=`Filtrado: ${vis.length} de ${relData.all.length}`+(ic>=0&&id>=0?` · saldo ${R(vis.reduce((s,r)=>s+num(r[ic])-num(r[id]),0))}`:'')}}
+document.addEventListener('input',e=>{const i=e.target.dataset?.rf;if(i==null)return;relFilt.v[i]=e.target.value;relAplica()});
 BODY.relatorios=()=>{
   const fp=$('#fp');if(fp&&document.activeElement!==fp){const v=fp.value;fp.innerHTML=`<option value="">Todos</option>`+props().map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');fp.value=v}
   const d1=$('#d1')?.value||'0000',d2=$('#d2')?.value||'9999',p=fp?.value||'',t=today();
@@ -839,6 +866,7 @@ document.addEventListener('click',async e=>{
     case 'reaj-todos':reajTodos();break;
     case 'rel':rel=b.dataset.r;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===rel));body();break;
     case 'csv':body();baixar('relatorio-'+rel+'-'+today()+'.csv',csv(),'text/csv');break;
+    case 'rf-limpar':relFilt.v={};body();break;
     case 'copiar':body();copiar(relData?[relData.head,...relData.rows].map(r=>r.map(c=>typeof c==='number'?c.toFixed(2).replace('.',','):c).join('\t')).join('\n'):'');break;
     case 'extrato-txt':extratoTxt(id);break;
     case 'copy-txt':copiar($('#doc').dataset.txt);break;
