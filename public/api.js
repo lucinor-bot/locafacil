@@ -142,6 +142,7 @@
     await sync.puxar();
     return r;
   }
+  window.lfAtualizarIndices = () => atualizarIndices();
   // Ao abrir o app, se os índices estão com mais de 7 dias, atualiza em segundo plano
   function conferirIndices() {
     const docs = [...sync.docs.indices.values()];
