@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Meus imóveis</title>
+<link rel="icon" href="icon-64.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--cor:#0b2a55;--ink:#14213d;--mute:#5b6478;--line:#dfe3ea;--bg:#f5f6f9;--card:#fff;--ok:#0f7a3d;--warn:#a05a00;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--card);border-bottom:4px solid var(--cor)}
+.top{max-width:1100px;margin:auto;padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.emp{display:flex;gap:14px;align-items:center}.emp img{max-height:56px;max-width:180px}
+.emp b{font:700 19px Montserrat,Inter,sans-serif;color:var(--cor);display:block}.emp small{color:var(--mute)}
+main{max-width:1100px;margin:auto;padding:20px}
+h1{font:700 24px Montserrat,Inter,sans-serif;margin:0 0 4px}h2{font:700 18px Montserrat,Inter,sans-serif;margin:28px 0 10px}
+.sub{color:var(--mute);font-size:13px}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--cor);color:#fff;border-color:var(--cor)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:16px 0}
+.bar label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+.bar input,.bar select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);min-width:150px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi span{display:block;color:var(--mute);font-size:13px}.kpi b{font-size:22px}.kpi.ok b{color:var(--ok)}
+.imvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.imv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;border-radius:99px;padding:1px 9px;background:#eef1f6}
+.tag.ok{background:#e3f4ea;color:var(--ok)}.tag.warn{background:#fdf0dc;color:var(--warn)}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+tfoot td{font-weight:600;background:#f3f5f9}
+.empty{padding:20px;color:var(--mute);text-align:center}
+dialog{border:1px solid var(--line);border-radius:12px;padding:20px;width:min(420px,94vw)}
+dialog form{display:grid;gap:12px}dialog label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+dialog input{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.err{color:var(--bad);font-size:13px;min-height:1em}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding:8px 12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;text-align:left}.stack td.n{text-align:right}}
+@media print{.np{display:none!important}body{background:#fff}.scroll,.kpi,.imv{border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="emp" id="emp"></div><div class="np" style="display:flex;gap:8px"><button type="button" id="bSenha">Trocar senha</button><button type="button" id="bSair">Sair</button></div></div></header>
+<main id="main"><p class="sub">Carregando…</p></main>
+<dialog id="dSenha"><form method="dialog" id="fSenha"><b>Trocar senha</b>
+<label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label>
+<label>Nova senha (mínimo 8 caracteres)<input name="nova" type="password" minlength="8" required autocomplete="new-password"></label>
+<div class="err" id="eSenha"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="cSenha">Cancelar</button><button class="p">Salvar</button></div></form></dialog>
+<script>
+(async()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>+v||0;
+const R=v=>num(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
+const mesNome=s=>{if(!s)return '';const [y,m]=s.split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][m-1]+'/'+y.slice(2)};
+const hoje=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const req=async(u,o={})=>{const r=await fetch(u,{credentials:'same-origin',headers:{'content-type':'application/json'},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||j.message||'Erro '+r.status);return j};
+
+let me;try{me=(await req('/api/me')).usuario}catch{}
+if(!me){location.replace('/');return}
+if(!me.proprietario){location.replace('/');return}
+let D;try{D=await req('/api/portal')}catch(e){$('#main').innerHTML=`<p class="err">Não foi possível carregar: ${esc(e.message)}</p>`;return}
+
+const E=D.empresa||{};
+if(/^#[0-9a-f]{6}$/i.test(E.cor||''))document.documentElement.style.setProperty('--cor',E.cor);
+const logo=/^data:image\/(png|jpeg|webp);base64,/.test(E.logo||'')?`<img src="${E.logo}" alt="">`:'';
+$('#emp').innerHTML=`${logo}<div><b>${esc(E.nome||'Imobiliária')}</b><small>${esc([E.tel,E.email].filter(Boolean).join(' · '))}</small></div>`;
+document.title='Meus imóveis · '+(E.nome||'');
+
+const imo=id=>D.imoveis.find(i=>i.id===id);
+const ctr=id=>D.contratos.find(c=>c.id===id);
+const imoTxt=i=>i?[i.codigo,i.endereco,i.bairro].filter(Boolean).join(' · '):'—';
+const REP='Repasse ao proprietário';
+const alugs=D.lancamentos.filter(l=>l.cat==='Aluguel');
+const reps=D.lancamentos.filter(l=>l.cat===REP);
+const desps=D.lancamentos.filter(l=>l.tipo==='despesa'&&l.cat!==REP);
+const repDe=l=>reps.find(r=>r.origemId===l.id);
+const imoDe=l=>l.imovelId||ctr(l.contratoId)?.imovelId;
+
+const ini=hoje.slice(0,7);
+function shell(){
+  $('#main').innerHTML=`<h1>Olá, ${esc(D.proprietario.nome||me.nome)}</h1><p class="sub">Aqui você acompanha os aluguéis, repasses e despesas dos seus imóveis administrados por ${esc(E.nome||'nós')}. Os dados são atualizados pela imobiliária.</p>
+  <h2>Seus imóveis</h2><div class="imvs">${D.imoveis.length?D.imoveis.map(i=>{const c=D.contratos.filter(c=>c.imovelId===i.id&&c.status!=='encerrado')[0];return `<div class="imv"><b>${esc(imoTxt(i))}</b><div class="sub">${esc([i.cidade,i.uf].filter(Boolean).join(' - '))}</div><div style="margin-top:8px">${c?`<span class="tag ok">Alugado</span> <span class="sub">Inquilino: ${esc(c.inquilino||'—')}</span><div class="sub">Aluguel ${R(c.aluguel)} · ${c.dia?'vence dia '+esc(c.dia)+' · ':''}taxa de administração ${esc(c.taxaAdm??'')}%</div><div class="sub">Contrato desde ${fd(c.inicio)}${c.meses?' por '+esc(c.meses)+' meses':''}${c.indice?' · reajuste '+esc(c.indice):''}</div>`:`<span class="tag warn">Vago</span>`}</div></div>`}).join(''):'<div class="empty">Nenhum imóvel cadastrado.</div>'}</div>
+  <div class="bar np"><label>Mês<input id="fm" type="month" value="${ini}"></label><label>Considerar<select id="fb"><option value="comp">Mês do aluguel (competência)</option><option value="pag">Data do pagamento</option></select></label><label>Imóvel<select id="fi"><option value="">Todos</option>${D.imoveis.map(i=>`<option value="${esc(i.id)}">${esc(imoTxt(i))}</option>`).join('')}</select></label><label>&nbsp;<button type="button" id="ftodos">Ver todo o histórico</button></label><label>&nbsp;<button type="button" onclick="print()">Imprimir / salvar PDF</button></label></div>
+  <div id="corpo"></div>`;
+  for(const id of ['fm','fb','fi'])$('#'+id).addEventListener('input',corpo);
+  $('#ftodos').onclick=()=>{$('#fm').value='';corpo()};
+  corpo();
+}
+function corpo(){
+  const m=$('#fm').value,base=$('#fb').value,fi=$('#fi').value;
+  const okI=l=>!fi||imoDe(l)===fi;
+  const noMes=(l,campo)=>!m||String(l[campo]||'').slice(0,7)===m;
+  const aMes=alugs.filter(l=>okI(l)&&(base==='comp'?(!m||(l.comp||String(l.venc).slice(0,7))===m):(l.pago&&noMes(l,'dataPag')))).sort((a,b)=>(b.comp||b.venc)<(a.comp||a.venc)?-1:1);
+  const rMes=reps.filter(l=>okI(l)&&l.pago&&noMes(l,'dataPag'));
+  const dMes=desps.filter(l=>okI(l)&&l.pago&&noMes(l,'dataPag'));
+  const receb=aMes.filter(l=>l.pago).reduce((s,l)=>s+num(l.valor),0);
+  let taxa=0;for(const l of aMes.filter(l=>l.pago)){const r=repDe(l);if(r)taxa+=num(l.valor)-num(r.valor)}
+  const repassado=rMes.reduce((s,l)=>s+num(l.valorPago??l.valor),0);
+  const pend=reps.filter(l=>okI(l)&&!l.pago).reduce((s,l)=>s+num(l.valor),0);
+  const per=m?mesNome(m):'todo o período';
+  const linhas=aMes.map(l=>{const c=ctr(l.contratoId),r=repDe(l),dir=c?.pixDestino==='proprietario';
+    const st=!l.pago?(l.venc<hoje?'<span class="tag warn">Em atraso</span>':'<span class="tag">A vencer</span>'):`<span class="tag ok">Pago em ${fd(l.dataPag)}</span>`;
+    const rep=dir?'<span class="sub">Pago direto a você</span>':!l.pago?'':r?(r.pago?`<span class="tag ok">Repassado em ${fd(r.dataPag)}</span>`:`<span class="tag">Previsto ${fd(r.venc)}</span>`):'<span class="sub">Sem repasse (1º aluguel da imobiliária)</span>';
+    return `<tr><td data-l="Mês">${esc(mesNome(l.comp||String(l.venc).slice(0,7)))}</td><td data-l="Imóvel">${esc(imoTxt(imo(imoDe(l))))}<div class="sub">${esc(c?.inquilino||'')}</div></td><td data-l="Vencimento">${fd(l.venc)}</td><td data-l="Situação">${st}</td><td class="n" data-l="Aluguel">${R(l.valor)}</td><td class="n" data-l="Taxa adm.">${r&&l.pago?R(num(l.valor)-num(r.valor)):''}</td><td class="n" data-l="Repasse">${r?R(r.valor):''}</td><td data-l="Situação do repasse">${rep}</td></tr>`}).join('');
+  $('#corpo').innerHTML=`<div class="kpis"><div class="kpi ok"><span>Aluguéis recebidos (${esc(per)})</span><b>${R(receb)}</b></div><div class="kpi"><span>Taxa de administração</span><b>${R(taxa)}</b></div><div class="kpi ok"><span>Repassado a você (${esc(per)})</span><b>${R(repassado)}</b></div><div class="kpi"><span>A repassar (em aberto)</span><b>${R(pend)}</b></div></div>
+  <h2>Aluguéis</h2>${aMes.length?`<div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Imóvel</th><th>Vencimento</th><th>Situação</th><th class="n">Aluguel</th><th class="n">Taxa adm.</th><th class="n">Repasse</th><th>Situação do repasse</th></tr></thead><tbody>${linhas}</tbody></table></div>`:'<div class="scroll"><div class="empty">Nenhum aluguel nesse período.</div></div>'}
+  <h2>Repasses feitos a você</h2>${rMes.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th></tr></thead><tbody>${rMes.sort((a,b)=>a.dataPag<b.dataPag?1:-1).map(l=>`<tr><td data-l="Data">${fd(l.dataPag)}</td><td data-l="Descrição">${esc(l.desc)}</td><td class="n" data-l="Valor">${R(l.valorPago??l.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${R(repassado)}</td></tr></tfoot></table></div>`:'<div class="scroll"><div class="empty">Nenhum repasse nesse período.</div></div>'}
+  ${dMes.length?`<h2>Despesas dos imóveis</h2><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Despesa</th><th>Imóvel</th><th class="n">Valor</th></tr></thead><tbody>${dMes.map(l=>`<tr><td data-l="Data">${fd(l.dataPag)}</td><td data-l="Despesa">${esc(l.cat)}: ${esc(l.desc)}</td><td data-l="Imóvel">${esc(imoTxt(imo(imoDe(l))))}</td><td class="n" data-l="Valor">${R(l.valorPago??l.valor)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <p class="sub" style="margin-top:20px">Dúvidas? Fale com ${esc(E.nome||'a imobiliária')}${E.tel?' pelo '+esc(E.tel):''}${E.email?' ou '+esc(E.email):''}.</p>`;
+}
+shell();
+
+$('#bSair').onclick=async()=>{await req('/api/logout',{method:'POST'}).catch(()=>{});location.replace('/')};
+$('#bSenha').onclick=()=>{$('#fSenha').reset();$('#eSenha').textContent='';$('#dSenha').showModal()};
+$('#cSenha').onclick=()=>$('#dSenha').close();
+$('#fSenha').onsubmit=async ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target));try{await req('/api/senha',{method:'POST',body:JSON.stringify(v)});$('#dSenha').close();$('#bSenha').textContent='Senha alterada ✓'}catch(e){$('#eSenha').textContent=e.message}};
+})();
+</script>
+</body>
+</html>

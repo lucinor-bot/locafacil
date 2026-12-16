@@ -43,7 +43,7 @@ function iniciarBanco(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS usuarios (email TEXT PRIMARY KEY, nome TEXT, hash TEXT NOT NULL, salt TEXT NOT NULL, admin INTEGER NOT NULL DEFAULT 0, criado INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, email TEXT NOT NULL, exp INTEGER NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS ajustes (k TEXT PRIMARY KEY, v TEXT)'),
-  ]).catch(e => { pronto = null; throw e; });
+  ]).then(() => env.DB.prepare('ALTER TABLE usuarios ADD COLUMN proprietario TEXT').run().catch(() => {})).catch(e => { pronto = null; throw e; });
   return pronto;
 }
 async function ajuste(env, k) {
@@ -57,7 +57,7 @@ const salvarAjuste = (env, k, v) =>
 async function usuarioDaSessao(req, env) {
   const t = cookie(req, 'lf_sessao');
   if (!t) return null;
-  return env.DB.prepare('SELECT u.email, u.nome, u.admin FROM sessoes s JOIN usuarios u ON u.email=s.email WHERE s.token=? AND s.exp>?')
+  return env.DB.prepare('SELECT u.email, u.nome, u.admin, u.proprietario FROM sessoes s JOIN usuarios u ON u.email=s.email WHERE s.token=? AND s.exp>?')
     .bind(t, agora()).first();
 }
 async function criarSessao(env, email) {
@@ -174,7 +174,7 @@ async function api(req, env, ctx, url) {
   // Primeiro acesso e login
   if (p === '/api/me' && m === 'GET') {
     const u = await usuarioDaSessao(req, env);
-    if (u) return json({ usuario: { email: u.email, nome: u.nome, admin: !!u.admin } });
+    if (u) return json({ usuario: { email: u.email, nome: u.nome, admin: !!u.admin && !u.proprietario, proprietario: u.proprietario || null } });
     const n = await env.DB.prepare('SELECT COUNT(*) n FROM usuarios').first();
     return json({ usuario: null, primeiroAcesso: !n.n });
   }
@@ -207,6 +207,12 @@ async function api(req, env, ctx, url) {
   const u = await usuarioDaSessao(req, env);
   if (!u) return erro('unauthenticated', 'Faça login.', 401);
   const soAdmin = () => (u.admin ? null : erro('forbidden', 'Só o administrador pode fazer isso.', 403));
+
+  // Acesso do proprietário (portal): só a senha e os dados dos imóveis dele
+  if (u.proprietario) {
+    if (p === '/api/portal' && m === 'GET') return json(await dadosPortal(env, u.proprietario));
+    if (!(p === '/api/senha' && m === 'POST')) return erro('forbidden', 'Este acesso é só para consulta dos seus imóveis.', 403);
+  }
 
   if (p === '/api/senha' && m === 'POST') {
     const { atual, nova } = await corpo();
@@ -336,17 +342,20 @@ async function api(req, env, ctx, url) {
   // Usuários
   if (p === '/api/usuarios' && m === 'GET') {
     const neg = soAdmin(); if (neg) return neg;
-    const { results } = await env.DB.prepare('SELECT email,nome,admin,criado FROM usuarios ORDER BY criado').all();
+    const { results } = await env.DB.prepare('SELECT email,nome,admin,proprietario,criado FROM usuarios ORDER BY criado').all();
     return json({ usuarios: results });
   }
   if (p === '/api/usuarios' && m === 'POST') {
     const neg = soAdmin(); if (neg) return neg;
-    const { nome, email, senha, admin } = await corpo();
+    const { nome, email, senha, admin, proprietario } = await corpo();
+    const prop = proprietario ? String(proprietario).slice(0, 200) : null;
     const e = String(email || '').trim().toLowerCase();
     if (!e.includes('@') || String(senha || '').length < 8) return erro('invalid', 'Informe um e-mail válido e uma senha com pelo menos 8 caracteres.');
     const salt = aleatorio(16);
-    await env.DB.prepare('INSERT INTO usuarios (email,nome,hash,salt,admin,criado) VALUES (?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET nome=excluded.nome, hash=excluded.hash, salt=excluded.salt, admin=excluded.admin')
-      .bind(e, nome || e, await hashSenha(senha, salt), salt, admin ? 1 : 0, agora()).run();
+    if (e === u.email && prop) return erro('invalid', 'Você não pode transformar o próprio acesso em acesso de proprietário.');
+    await env.DB.prepare('INSERT INTO usuarios (email,nome,hash,salt,admin,criado,proprietario) VALUES (?,?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET nome=excluded.nome, hash=excluded.hash, salt=excluded.salt, admin=excluded.admin, proprietario=excluded.proprietario')
+      .bind(e, nome || e, await hashSenha(senha, salt), salt, admin && !prop ? 1 : 0, agora(), prop).run();
+    await env.DB.prepare('DELETE FROM sessoes WHERE email=?').bind(e).run();
     return json({ ok: true });
   }
   mm = p.match(/^\/api\/usuarios\/(.+)$/);
@@ -362,6 +371,33 @@ async function api(req, env, ctx, url) {
   }
 
   return erro('not_found', 'Rota não encontrada.', 404);
+}
+
+
+/* ---------- portal do proprietário ---------- */
+async function dadosPortal(env, pid) {
+  const { results } = await env.DB.prepare("SELECT col,id,data FROM docs WHERE data IS NOT NULL AND col IN ('clientes','imoveis','contratos','lancamentos','config')").all();
+  const by = {}; for (const r of results) { (by[r.col] ??= new Map()).set(r.id, JSON.parse(r.data)); }
+  const get = (c, id) => by[c]?.get(id);
+  const lista = c => [...(by[c] || new Map()).entries()].map(([id, d]) => ({ id, ...d }));
+  const dono = get('clientes', pid);
+  const imoveis = lista('imoveis').filter(i => i.proprietarioId === pid);
+  const ims = new Set(imoveis.map(i => i.id));
+  const contratos = lista('contratos').filter(c => ims.has(c.imovelId));
+  const cts = new Set(contratos.map(c => c.id));
+  const REP = 'Repasse ao proprietário';
+  const lanc = lista('lancamentos').filter(l => cts.has(l.contratoId) || (l.imovelId && ims.has(l.imovelId)) || (l.cat === REP && l.clienteId === pid))
+    .filter(l => l.tipo === 'despesa' || l.cat === 'Aluguel')
+    .map(l => ({ id: l.id, tipo: l.tipo, cat: l.cat, desc: l.desc, contratoId: l.contratoId || null, imovelId: l.imovelId || null, origemId: l.origemId || null, comp: l.comp || null, venc: l.venc, valor: l.valor, pago: !!l.pago, dataPag: l.dataPag || null, valorPago: l.valorPago ?? null }));
+  const nome = id => get('clientes', id)?.nome || '';
+  const e = get('config', 'empresa') || {};
+  return {
+    proprietario: { id: pid, nome: dono?.nome || '' },
+    empresa: { nome: e.nome, cnpj: e.cnpj, creci: e.creci, tel: e.tel, email: e.email, cidade: e.cidade, endereco: e.endereco, cor: e.cor, logo: e.logo },
+    imoveis: imoveis.map(i => ({ id: i.id, codigo: i.codigo, endereco: i.endereco, numero: i.numero, compl: i.compl, bairro: i.bairro, cidade: i.cidade, uf: i.uf, tipo: i.tipo, situacao: i.situacao, aluguel: i.aluguel })),
+    contratos: contratos.map(c => ({ id: c.id, imovelId: c.imovelId, inquilino: nome(c.inquilinoId), inicio: c.inicio, meses: c.meses, aluguel: c.aluguel, taxaAdm: c.taxaAdm, dia: c.diaVenc, status: c.status || 'ativo', encerradoEm: c.encerradoEm || null, indice: c.indice, pixDestino: c.pixDestino || 'imobiliaria', reajustes: c.reajustes || [] })),
+    lancamentos: lanc,
+  };
 }
 
 export default {
@@ -385,7 +421,7 @@ export default {
         return new Response(value, { headers: { 'content-type': metadata?.tipo || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(metadata?.nome || 'documento')}`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
       }
       if (url.pathname.startsWith('/_blob/')) {
-        if (!(await usuarioDaSessao(req, env))) return new Response('Faça login no LocaFácil para ver este arquivo.', { status: 401 });
+        { const us = await usuarioDaSessao(req, env); if (!us || us.proprietario) return new Response('Faça login no LocaFácil para ver este arquivo.', { status: 401 }); }
         const id = decodeURIComponent(url.pathname.slice(7));
         const { value, metadata } = await env.ARQ.getWithMetadata(id, 'arrayBuffer');
         if (!value) return new Response('Arquivo não encontrado.', { status: 404 });

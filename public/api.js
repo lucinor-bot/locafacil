@@ -62,6 +62,7 @@
     f.querySelector('input').focus();
   }
   function entrou(u) {
+    if (u.proprietario) { location.replace('/portal.html'); return; }
     logado = u;
     document.getElementById('lf-login')?.remove();
     botaoConta();
@@ -244,8 +245,9 @@
         ${adm ? `<form class="row" data-f="ia"><label>Chave do Claude (sk-ant-…)<input name="chave" type="password" autocomplete="off" placeholder="${ia.chaveFinal ? '•••• ' + esc(ia.chaveFinal) : ''}"></label><label>Modelo<input name="modelo" value="${esc(ia.modelo || '')}"></label><button>Salvar</button>${ia.chaveFinal ? '<button type="button" class="d" data-a="semchave">Remover chave</button>' : ''}</form>` : ''}
       </section>
       ${adm ? `<section><h3>Usuários</h3>
-        <table><tbody>${us.map(x => `<tr><td>${esc(x.nome)}<br><small>${esc(x.email)}</small></td><td>${x.admin ? 'Administrador' : 'Usuário'}</td><td>${x.email === logado.email ? '' : `<button type="button" class="d" data-a="rmuser" data-e="${esc(x.email)}">Remover</button>`}</td></tr>`).join('')}</tbody></table>
-        <form class="row" data-f="user"><label>Nome<input name="nome" required></label><label>E-mail<input name="email" type="email" required></label><label>Senha inicial<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label><label class="ck"><input type="checkbox" name="admin"> Administrador</label><button>Adicionar</button></form></section>
+        <table><tbody>${us.map(x => `<tr><td>${esc(x.nome)}<br><small>${esc(x.email)}</small></td><td>${x.proprietario ? 'Proprietário: ' + esc(sync.docs.clientes.get(x.proprietario)?.nome || '?') : x.admin ? 'Administrador' : 'Usuário'}</td><td>${x.email === logado.email ? '' : `<button type="button" class="d" data-a="rmuser" data-e="${esc(x.email)}">Remover</button>`}</td></tr>`).join('')}</tbody></table>
+        <form class="row" data-f="user"><label>Nome<input name="nome" required></label><label>E-mail<input name="email" type="email" required></label><label>Senha inicial<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label><label>Tipo de acesso<select name="acesso"><option value="usuario">Usuário da imobiliária</option><option value="admin">Administrador</option><option value="prop">Proprietário (só consulta os imóveis dele)</option></select></label><label data-prop hidden>Proprietário<select name="proprietario"><option value="">Escolha…</option>${[...sync.docs.clientes.entries()].filter(([, c]) => c.tipo === 'proprietario').sort((a, b) => String(a[1].nome).localeCompare(b[1].nome)).map(([id, c]) => `<option value="${esc(id)}">${esc(c.nome)}</option>`).join('')}</select></label><button>Adicionar</button></form>
+        <small>O proprietário entra com o e-mail e a senha que você criar aqui e vê só os aluguéis, repasses e despesas dos imóveis dele. Ele não consegue alterar nada.</small></section>
       <section><h3>Backup</h3><small>Baixe todos os dados em JSON ou importe um backup (por exemplo, o exportado da versão antiga).</small>
         <div class="row"><button type="button" data-a="backup">Baixar backup</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Importar backup<input type="file" accept=".json,application/json" data-a="importar" hidden></label></div></section>
       <section><h3>Índices</h3><small>IGP-M, IPCA e INPC são atualizados sozinhos nos dias 2 e 12.</small><div class="row"><button type="button" data-a="indices">Atualizar agora</button></div></section>` : ''}
@@ -266,6 +268,7 @@
       } catch (e) { msg(e.message); }
     };
     d.onchange = async ev => {
+      if (ev.target.name === 'acesso') { const pr = d.querySelector('[data-prop]'); pr.hidden = ev.target.value !== 'prop'; pr.querySelector('select').required = !pr.hidden; return; }
       if (ev.target.dataset.x === 'modo') { localStorage.setItem(MODO_IA, ev.target.value); msg('Preferência salva neste computador.'); return; }
       if (ev.target.dataset.a !== 'importar' || !ev.target.files[0]) return;
       try {
@@ -282,7 +285,7 @@
       try {
         if (f.dataset.f === 'senha') { await req('/api/senha', { method: 'POST', body: JSON.stringify(v) }); f.reset(); msg('Senha alterada.'); }
         if (f.dataset.f === 'ia') { await req('/api/ia', { method: 'POST', body: JSON.stringify({ chave: v.chave || undefined, modelo: v.modelo }) }); abrirConta(); }
-        if (f.dataset.f === 'user') { await req('/api/usuarios', { method: 'POST', body: JSON.stringify({ ...v, admin: !!v.admin }) }); abrirConta(); }
+        if (f.dataset.f === 'user') { await req('/api/usuarios', { method: 'POST', body: JSON.stringify({ nome: v.nome, email: v.email, senha: v.senha, admin: v.acesso === 'admin', proprietario: v.acesso === 'prop' ? v.proprietario : null }) }); abrirConta(); }
       } catch (e) { msg(e.message); }
     };
     if (!d.open) d.showModal();
