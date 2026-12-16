@@ -91,7 +91,7 @@ dialog h3{font-size:22px;margin-bottom:14px}
 </head>
 <body>
 <header>
-<div class="top"><h1 class="brand"><img src="logo.png" alt="LocaFácil, gestão de locações de imóveis" width="440" height="328"></h1><small id="st">Conectando ao banco de dados…</small></div>
+<div class="top"><h1 class="brand"><img src="logo.png" alt="LocaFácil, gestão de locações de imóveis" width="440" height="328"></h1><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="p" data-a="caixa" title="Atalho: tecla F2">Receber aluguel</button><small id="st">Conectando ao banco de dados…</small></div></div>
 <div class="navband"><nav id="nav"></nav></div>
 </header>
 <main id="main"><p class="sub">Carregando…</p></main>
@@ -870,6 +870,18 @@ async function exemplo(){
 }
 async function limparExemplo(){await safe(async()=>{for(const c of COLS)for(const x of S[c].filter(x=>x.exemplo))await del(c,x.id)},'Dados de exemplo apagados')}
 
+
+/* ---------- caixa: receber aluguel rápido ---------- */
+function formCaixa(){const t=today();
+  const abertos=()=>S.lancamentos.filter(l=>l.tipo==='receita'&&!l.pago).sort((a,b)=>a.venc<b.venc?-1:1);
+  const txt=l=>{const c=by('contratos',l.contratoId),im=by('imoveis',l.imovelId||c?.imovelId);return [nomeCli(l.clienteId||c?.inquilinoId),imoCompleto(im),l.desc,l.comp?mesNome(l.comp):''].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()};
+  open('Caixa · Receber aluguel',`<label>Buscar inquilino, imóvel ou endereço<input id="cxq" type="search" autocomplete="off" placeholder="Digite parte do nome, código do imóvel (ex.: IM-013) ou rua"></label><label class="ck"><input type="checkbox" id="cxv"> Mostrar só os vencidos</label><div id="cxl" style="margin-top:8px;max-height:58vh;overflow:auto"></div>`,null);
+  const ren=()=>{const q=($('#cxq').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).filter(Boolean),sv=$('#cxv').checked;
+    const l=abertos().filter(x=>(!sv||x.venc<t)&&q.every(w=>txt(x).includes(w)));
+    $('#cxl').innerHTML=l.length?`<table class="stack"><thead><tr><th>Inquilino / imóvel</th><th>Cobrança</th><th>Vencimento</th><th class="n">Valor</th><th></th></tr></thead><tbody>${l.slice(0,60).map(x=>{const c=by('contratos',x.contratoId),im=by('imoveis',x.imovelId||c?.imovelId),d=x.venc<t?diff(x.venc,t):0,e=d?encargos(x,c,t):null;
+      return `<tr><td><b>${esc(nomeCli(x.clienteId||c?.inquilinoId))}</b><div class="sub">${esc(imoCompleto(im))}</div></td><td>${esc(x.desc)}</td><td>${fd(x.venc)}${d?`<div class="sub" style="color:var(--bad)">${d} dia${d>1?'s':''} em atraso</div>`:''}</td><td class="n">${R(x.valor)}${e&&e.total>num(x.valor)?`<div class="sub">com encargos ${R(e.total)}</div>`:''}</td><td><button type="button" class="p" data-a="baixa" data-id="${esc(x.id)}">Receber</button></td></tr>`}).join('')}</tbody></table>${l.length>60?`<p class="sub">Mostrando 60 de ${l.length}. Refine a busca.</p>`:''}`:'<div class="empty">Nenhuma cobrança em aberto encontrada.</div>'};
+  $('#cxq').addEventListener('input',ren);$('#cxv').addEventListener('change',ren);ren();setTimeout(()=>$('#cxq').focus(),50)}
+document.addEventListener('keydown',e=>{if(e.key==='F2'&&!dlg.open){e.preventDefault();formCaixa()}});
 /* ---------- eventos ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
@@ -887,6 +899,7 @@ document.addEventListener('click',async e=>{
     case 'novo-lanc':formLanc({tipo:b.dataset.t});break;case 'ed-lanc':formLanc(L());break;
     case 'del-lanc':close();confirmar('Excluir este lançamento?',()=>safe(()=>del('lancamentos',id),'Lançamento excluído'));break;
     case 'baixa':formBaixa(L());break;
+    case 'caixa':formCaixa();break;
     case 'doc-wa':{const c=by('clientes',b.dataset.cid);const w=window.open('about:blank','_blank');try{const u=await linkDoc(b.dataset.id);const nome=cfg().nome||'a imobiliária';const msg=`Olá, ${c?.nome||''}. Segue o documento "${b.dataset.nome}" enviado por ${nome}:\n${u}\n\n(O link vale por 7 dias.)`;const wa='https://wa.me/'+waNum(c?.tel)+'?text='+encodeURIComponent(msg);if(w)w.location.href=wa;else location.href=wa}catch(err){w&&w.close();toast('Não foi possível gerar o link: '+err.message)}}break;
     case 'doc-link':try{const u=await linkDoc(b.dataset.id);await copiar(u);toast('Link copiado (vale 7 dias)')}catch(err){toast('Não foi possível gerar o link')}break;
     case 'doc-rm':if(window.confirm('Remover este documento do cadastro do cliente?'))safe(async()=>{const c=by('clientes',b.dataset.cid);await save('clientes',{...c,docs:(c.docs||[]).filter(d=>d.id!==b.dataset.id)});const el=$('#cliDocs');if(el)el.innerHTML=docsCliHtml(by('clientes',c.id))},'Documento removido');break;
