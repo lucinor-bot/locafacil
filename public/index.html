@@ -164,10 +164,11 @@ const tdTxt=td=>{const c=td.cloneNode(true);c.querySelectorAll('button,select,in
 function tabFiltros(root){root.querySelectorAll('table.stack:not(#relTab)').forEach((t,ti)=>{const rows=[...(t.tBodies[0]?.rows||[])];if(rows.length<3||!t.tHead)return;
   const key=cur+'|'+ti+'|'+[...t.tHead.rows[0].cells].map(c=>c.textContent).join('|');const st=tabFilt[key]||(tabFilt[key]={});
   const cols=[...t.tHead.rows[0].cells].map((th,i)=>{const h=th.textContent.trim();if(!h)return null;const vs=rows.map(r=>r.cells[i]?tdTxt(r.cells[i]):'');if(vs.every(v=>!v))return null;
-    const u=[...new Set(vs.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(u.length<2)return null;return {i,h,vs,sel:u.length<=25&&u.every(v=>v.length<=40),u}}).filter(Boolean);
+    const nz=vs.filter(Boolean);if(nz.length&&nz.every(v=>/^\d{2}\/\d{2}\/\d{4}/.test(v))){const ms=vs.map(v=>v.slice(3,10)),u=[...new Set(ms.filter(Boolean))].sort((a,b)=>a.slice(3)+a.slice(0,2)<b.slice(3)+b.slice(0,2)?-1:1);return {i,h:h==='Situação'?'Mês do pagamento':h+' (mês)',vs:ms,sel:true,u,lb:v=>mesNome(v.slice(3)+'-'+v.slice(0,2))}}
+    const u=[...new Set(nz)].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(u.length<2)return null;return {i,h,vs,sel:u.length<=25&&u.every(v=>v.length<=40),u}}).filter(Boolean);
   if(!cols.length)return;
   const bar=document.createElement('div');bar.className='rfbar';
-  bar.innerHTML='<span class="sub">Filtrar a tabela:</span>'+cols.map(c=>c.sel?`<label>${esc(c.h)}<select data-tf="${ti}-${c.i}"><option value="">Todos</option>${c.u.map(v=>`<option${st[c.i]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:`<label>${esc(c.h)}<input type="search" data-tf="${ti}-${c.i}" placeholder="Filtrar ${esc(c.h.toLowerCase())}" value="${esc(st[c.i]||'')}"></label>`).join('')+'<button type="button" class="tf-limpar">Limpar filtros</button><span class="sub tf-cont"></span>';
+  bar.innerHTML='<span class="sub">Filtrar a tabela:</span>'+cols.map(c=>c.sel?`<label>${esc(c.h)}<select data-tf="${ti}-${c.i}"><option value="">Todos</option>${c.u.map(v=>`<option value="${esc(v)}"${st[c.i]===v?' selected':''}>${esc(c.lb?c.lb(v):v)}</option>`).join('')}</select></label>`:`<label>${esc(c.h)}<input type="search" data-tf="${ti}-${c.i}" placeholder="Filtrar ${esc(c.h.toLowerCase())}" value="${esc(st[c.i]||'')}"></label>`).join('')+'<button type="button" class="tf-limpar">Limpar filtros</button><span class="sub tf-cont"></span>';
   (t.closest('.scroll')||t).before(bar);
   const ap=()=>{let n=0;rows.forEach((r,k)=>{const ok=cols.every(c=>{const f=st[c.i];return !f||(c.sel?c.vs[k]===f:c.vs[k].toLowerCase().includes(f.toLowerCase()))});r.hidden=!ok;if(ok)n++});bar.querySelector('.tf-cont').textContent=Object.values(st).some(Boolean)?`${n} de ${rows.length}`:''};
   bar.addEventListener('input',e=>{const d=e.target.dataset.tf;if(!d)return;st[+d.split('-')[1]]=e.target.value;ap()});
@@ -255,7 +256,7 @@ BODY.contratos=()=>{
 
 /* Financeiro */
 SHELL.financeiro=()=>{const t=today();return `<div class="bar"><h2>Financeiro</h2><div class="f"><button class="p" data-a="novo-lanc" data-t="receita">Novo recebimento</button><button data-a="novo-lanc" data-t="despesa">Novo pagamento</button></div></div>
-<div class="bar"><div class="f"><label>Vencimento de<input id="d1" type="date" value="${ym(t)}-01"></label><label>até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Tipo<select id="ft"><option value="">Todos os lançamentos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option><option value="repasse">Repasses ao proprietário</option><option value="primeiro">1º aluguel da imobiliária</option></select></label><label>Situação<select id="fs"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasado">Atrasadas</option><option value="pago">Pagas</option></select></label><label>Buscar<input id="q" type="search" placeholder="Cliente, inquilino ou imóvel"></label></div></div><div id="vb"></div>`};
+<div class="bar"><div class="f"><label>Mês<input id="dm" type="month" value="${ym(t)}"></label><label>Vencimento de<input id="d1" type="date" value="${ym(t)}-01"></label><label>até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Tipo<select id="ft"><option value="">Todos os lançamentos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option><option value="repasse">Repasses ao proprietário</option><option value="primeiro">1º aluguel da imobiliária</option></select></label><label>Situação<select id="fs"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasado">Atrasadas</option><option value="pago">Pagas</option></select></label><label>Buscar<input id="q" type="search" placeholder="Cliente, inquilino ou imóvel"></label></div></div><div id="vb"></div>`};
 BODY.financeiro=()=>{
   const d1=$('#d1')?.value||'0000',d2=$('#d2')?.value||'9999',ft=$('#ft')?.value,fs=$('#fs')?.value,q=($('#q')?.value||'').toLowerCase();
   const l=S.lancamentos.filter(x=>x.venc>=d1&&x.venc<=d2&&(!ft||(ft==='primeiro'?ehPrimeiroAluguel(x,by('contratos',x.contratoId)):ft==='repasse'?ehRep(x):ft==='despesa'?x.tipo==='despesa'&&!ehRep(x):x.tipo===ft))&&(!fs||(fs==='aberto'?!x.pago:statusL(x)===fs))&&(!q||[x.desc,nomeCli(x.clienteId),x.cat,imoCompleto(imoDeLanc(x)),nomeCli(by('contratos',x.contratoId)?.inquilinoId)].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:0);
@@ -277,18 +278,20 @@ const REL={receb:'Recebimentos',pagto:'Pagamentos',fluxo:'Fluxo de caixa',inad:'
 let rel='receb',relData=null;
 SHELL.relatorios=()=>{const t=today();return `<div class="bar"><h2>Relatórios</h2><div class="f"><button data-a="csv">Exportar CSV</button><button data-a="copiar">Copiar tabela</button></div></div>
 <div class="seg" role="group" aria-label="Relatório">${Object.entries(REL).map(([k,v])=>`<button data-a="rel" data-r="${k}" aria-pressed="${k===rel}">${v}</button>`).join('')}</div>
-<div class="bar"><div class="f"><label>De<input id="d1" type="date" value="${ym(t)}-01"></label><label>Até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Proprietário<select id="fp"></select></label></div></div><div id="vb"></div>
+<div class="bar"><div class="f"><label>Mês<input id="dm" type="month" value="${ym(t)}"></label><label>De<input id="d1" type="date" value="${ym(t)}-01"></label><label>Até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Proprietário<select id="fp"></select></label></div></div><div id="vb"></div>
 <details style="margin-top:40px"><summary class="sub" style="cursor:pointer">Manutenção dos dados</summary><div class="acts" style="justify-content:flex-start;margin-top:10px"><button data-a="exemplo">Carregar dados de exemplo</button><button class="d" data-a="limpar-exemplo">Apagar dados de exemplo</button><button data-a="backup">Baixar cópia de segurança (JSON)</button></div></details>`};
 const props=()=>S.clientes.filter(c=>c.tipo==='proprietario').sort((a,b)=>a.nome.localeCompare(b.nome));
 let relFilt={};
 function relTable(head,rows,foot,num_){const key=head.join('|');if(relFilt.key!==key)relFilt={key,v:{},tp:{}};relData={head,rows,all:rows,num:num_||[]};
   if(!rows.length)return '<div class="empty">Nada encontrado no período.</div>';
   const n=new Set(num_||[]);
-  const fs=head.map((h,i)=>{if(n.has(i))return '';const vals=[...new Set(rows.map(r=>String(r[i]??'')))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(vals.length<2)return '';const cur=relFilt.v[i]||'';relFilt.tp[i]=vals.length<=25?'s':'t';
+  const fs=head.map((h,i)=>{if(n.has(i))return '';const raw=rows.map(r=>String(r[i]??'')).filter(Boolean),eD=raw.length&&raw.every(v=>/^\d{2}\/\d{2}\/\d{4}$/.test(v));
+    const vals=eD?[...new Set(raw.map(v=>v.slice(3)))].sort((a,b)=>a.slice(3)+a.slice(0,2)<b.slice(3)+b.slice(0,2)?-1:1):[...new Set(raw)].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(vals.length<2&&!eD)return '';const cur=relFilt.v[i]||'';relFilt.tp[i]=eD?'m':vals.length<=25?'s':'t';
+    if(eD)return `<label>${esc(h)} (mês)<select data-rf="${i}"><option value="">Todos</option>${vals.map(v=>`<option value="${v}"${v===cur?' selected':''}>${mesNome(v.slice(3)+'-'+v.slice(0,2))}</option>`).join('')}</select></label>`;
     return vals.length<=25?`<label>${esc(h)}<select data-rf="${i}"><option value="">Todos</option>${vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:`<label>${esc(h)}<input type="search" data-rf="${i}" placeholder="Filtrar ${esc(h.toLowerCase())}" value="${esc(cur)}"></label>`}).join('');
   relData.rows=rows.filter(relOk);setTimeout(relAplica,0);
   return `${fs?`<div class="rfbar"><span class="sub">Filtrar a tabela:</span>${fs}<button type="button" data-a="rf-limpar">Limpar filtros</button></div>`:''}<div class="scroll"><table class="stack" id="relTab"><thead><tr>${head.map((h,i)=>`<th class="${n.has(i)?'n':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,k)=>`<tr data-k="${k}">${r.map((c,i)=>`<td class="${n.has(i)?'n':''}">${n.has(i)?R(c):esc(c)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot>${foot?`<tr class="rf-orig">${foot.map((c,i)=>`<td class="${n.has(i)?'n':''}">${typeof c==='number'?R(c):esc(c)}</td>`).join('')}</tr>`:''}<tr class="rf-tot" hidden>${head.map((h,i)=>`<td class="${n.has(i)?'n':''}"></td>`).join('')}</tr></tfoot></table></div>`}
-const relOk=r=>Object.keys(relFilt.v).every(i=>{const f=relFilt.v[i];if(!f||!relFilt.tp[i])return true;const c=String(r[i]??'');return relFilt.tp[i]==='s'?c===f:c.toLowerCase().includes(f.toLowerCase())});
+const relOk=r=>Object.keys(relFilt.v).every(i=>{const f=relFilt.v[i];if(!f||!relFilt.tp[i])return true;const c=String(r[i]??'');return relFilt.tp[i]==='m'?c.slice(3)===f:relFilt.tp[i]==='s'?c===f:c.toLowerCase().includes(f.toLowerCase())});
 function relAplica(){const t=$('#relTab');if(!t||!relData?.all)return;const ks=Object.keys(relFilt.v).filter(i=>relFilt.v[i]&&relFilt.tp[i]),ok=relOk;
   const vis=[];for(const tr of t.tBodies[0].rows){const r=relData.all[+tr.dataset.k],s=ok(r);tr.hidden=!s;if(s)vis.push(r)}
   relData.rows=vis;const o=t.querySelector('.rf-orig'),tt=t.querySelector('.rf-tot');if(o)o.hidden=!!ks.length;tt.hidden=!ks.length;
@@ -878,6 +881,10 @@ document.addEventListener('click',async e=>{
     case 'backup':baixar('locacoes-backup-'+today()+'.json',JSON.stringify(S,null,1),'application/json');break;
   }
 });
+const mesSync=e=>{const t=e.target,d1=$('#d1'),d2=$('#d2'),dm=$('#dm');if(!dm||!d1)return;
+  if(t.id==='dm'&&/^\d{4}-\d{2}$/.test(t.value)){d1.value=t.value+'-01';d2.value=addD(addM(t.value+'-01',1),-1)}
+  else if(t.id==='d1'||t.id==='d2')dm.value=(d1.value.slice(8)==='01'&&d2.value===addD(addM(d1.value,1),-1))?d1.value.slice(0,7):''};
+document.addEventListener('input',mesSync,true);document.addEventListener('change',mesSync,true);
 document.addEventListener('input',e=>{if(e.target.closest('#main .bar'))body()});
 document.addEventListener('change',e=>{if(e.target.closest('#main .bar')&&!e.target.matches('input[type=search],input[type=text]'))body()});
 
