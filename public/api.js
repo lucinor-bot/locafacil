@@ -95,7 +95,7 @@
     },
     iniciar() {
       if (this.iniciado) return; this.iniciado = true;
-      this.puxar(true);
+      this.puxar(true).then(() => setTimeout(conferirIndices, 3000));
       setInterval(() => { if (logado && document.visibilityState === 'visible') this.puxar(); }, 15000);
       document.addEventListener('visibilitychange', () => { if (logado && document.visibilityState === 'visible') this.puxar(); });
     },
@@ -123,6 +123,31 @@
       };
     },
   };
+
+  /* ---------- índices: busca pelo navegador quando o servidor não consegue ---------- */
+  const SERIES = { 'IGP-M': 189, 'IPCA': 433, 'INPC': 188 };
+  async function indicesPeloNavegador() {
+    const series = {};
+    for (const [nome, n] of Object.entries(SERIES)) {
+      try { const r = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${n}/dados?formato=json&dataInicial=01/01/${new Date().getFullYear() - 3}`); if (r.ok) series[nome] = await r.json(); } catch { }
+    }
+    if (!Object.keys(series).length) throw new Error('O Banco Central não respondeu. Tente mais tarde.');
+    const r = await req('/api/indices', { method: 'POST', body: JSON.stringify({ series }) });
+    await sync.puxar();
+    return r;
+  }
+  async function atualizarIndices() {
+    let r = await req('/api/indices/atualizar', { method: 'POST' }).catch(() => ({}));
+    if (Object.keys(SERIES).some(k => !r[k] || /^erro/.test(r[k]))) r = { ...r, ...(await indicesPeloNavegador()) };
+    await sync.puxar();
+    return r;
+  }
+  // Ao abrir o app, se os índices estão com mais de 7 dias, atualiza em segundo plano
+  function conferirIndices() {
+    const docs = [...sync.docs.indices.values()];
+    const velho = !docs.length || docs.some(d => !d.atualizado || Date.now() - Date.parse(d.atualizado) > 7 * 864e5);
+    if (velho) atualizarIndices().catch(e => console.warn('Índices', e));
+  }
 
   /* ---------- downloads ---------- */
   const downloads = {
@@ -232,7 +257,7 @@
         if (a === 'sair') { await req('/api/logout', { method: 'POST' }); location.reload(); }
         if (a === 'semchave') { await req('/api/ia', { method: 'POST', body: JSON.stringify({ remover: true }) }); abrirConta(); }
         if (a === 'rmuser') { if (confirm('Remover o acesso de ' + ev.target.dataset.e + '?')) { await req('/api/usuarios/' + encodeURIComponent(ev.target.dataset.e), { method: 'DELETE' }); abrirConta(); } }
-        if (a === 'indices') { msg('Atualizando…'); const r = await req('/api/indices/atualizar', { method: 'POST' }); await sync.puxar(); msg('Últimos meses: ' + Object.entries(r).map(([k, v]) => k + ' ' + v).join(' · ')); }
+        if (a === 'indices') { msg('Atualizando…'); const r = await atualizarIndices(); msg('Últimos meses: ' + Object.entries(r).map(([k, v]) => k + ' ' + v).join(' · ')); }
         if (a === 'backup') {
           const colecoes = Object.fromEntries(COLS.map(c => [c, [...sync.docs[c].entries()].map(([id, x]) => ({ id, ...x }))]));
           downloads.save({ filename: 'locafacil-backup-' + new Date().toISOString().slice(0, 10) + '.json', data: new Blob([JSON.stringify({ app: 'LocaFácil', exportado: new Date().toISOString(), colecoes }, null, 1)], { type: 'application/json' }) });

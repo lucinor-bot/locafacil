@@ -67,25 +67,29 @@ async function criarSessao(env, email) {
 }
 
 /* ---------- índices (Banco Central, SGS) ---------- */
+const desde3anos = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 3); return `01/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
+// linhas no formato do SGS: [{data:"01/11/2026", valor:"0.27"}]
+async function gravarIndice(env, nome, linhas) {
+  const atual = await env.DB.prepare('SELECT data FROM docs WHERE col=? AND id=?').bind('indices', nome).first();
+  const doc = atual?.data ? JSON.parse(atual.data) : {};
+  const meses = { ...(doc.meses || {}) };
+  for (const l of Array.isArray(linhas) ? linhas : []) {
+    const [, mm, aaaa] = String(l?.data || '').split('/');
+    const v = parseFloat(String(l?.valor).replace(',', '.'));
+    if (/^\d{4}$/.test(aaaa || '') && /^\d{2}$/.test(mm || '') && !isNaN(v) && Math.abs(v) < 100) meses[`${aaaa}-${mm}`] = v;
+  }
+  const novo = { ...doc, serie: SERIES[nome], meses, atualizado: new Date().toISOString() };
+  await env.DB.prepare('INSERT INTO docs (col,id,data,upd) VALUES (?,?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, upd=excluded.upd')
+    .bind('indices', nome, JSON.stringify(novo), agora()).run();
+  return Object.keys(meses).sort().pop();
+}
 async function atualizarIndices(env) {
   const res = {};
   for (const [nome, serie] of Object.entries(SERIES)) {
     try {
-      const r = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados/ultimos/36?formato=json`, { headers: { accept: 'application/json' } });
+      const r = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados?formato=json&dataInicial=${desde3anos()}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; LocaFacil/1.0)' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const linhas = await r.json();
-      const atual = await env.DB.prepare('SELECT data FROM docs WHERE col=? AND id=?').bind('indices', nome).first();
-      const doc = atual?.data ? JSON.parse(atual.data) : {};
-      const meses = { ...(doc.meses || {}) };
-      for (const l of linhas) {
-        const [, mm, aaaa] = String(l.data).split('/');
-        const v = parseFloat(String(l.valor).replace(',', '.'));
-        if (aaaa && mm && !isNaN(v)) meses[`${aaaa}-${mm}`] = v;
-      }
-      const novo = { ...doc, serie, meses, atualizado: new Date().toISOString() };
-      await env.DB.prepare('INSERT INTO docs (col,id,data,upd) VALUES (?,?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, upd=excluded.upd')
-        .bind('indices', nome, JSON.stringify(novo), agora()).run();
-      res[nome] = Object.keys(meses).sort().pop();
+      res[nome] = await gravarIndice(env, nome, await r.json());
     } catch (e) {
       res[nome] = 'erro: ' + e.message;
     }
@@ -308,6 +312,13 @@ async function api(req, env, ctx, url) {
 
   // Índices
   if (p === '/api/indices/atualizar' && m === 'POST') return json(await atualizarIndices(env));
+  // O Banco Central às vezes recusa o Cloudflare: o navegador busca e envia para cá
+  if (p === '/api/indices' && m === 'POST') {
+    const { series } = await corpo();
+    const res = {};
+    for (const nome of Object.keys(SERIES)) if (Array.isArray(series?.[nome])) res[nome] = await gravarIndice(env, nome, series[nome]);
+    return json(res);
+  }
 
   // Usuários
   if (p === '/api/usuarios' && m === 'GET') {
