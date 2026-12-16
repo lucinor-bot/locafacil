@@ -276,7 +276,7 @@ BODY.financeiro=()=>{
 /* Relatórios */
 const REL={receb:'Recebimentos',pagto:'Pagamentos',fluxo:'Fluxo de caixa',inad:'Inadimplência',prop:'Prestação de contas',adm:'Resultado da imobiliária',ctr:'Contratos'};
 let rel='receb',relData=null;
-SHELL.relatorios=()=>{const t=today();return `<div class="bar"><h2>Relatórios</h2><div class="f"><button data-a="csv">Exportar CSV</button><button data-a="copiar">Copiar tabela</button></div></div>
+SHELL.relatorios=()=>{const t=today();return `<div class="bar"><h2>Relatórios</h2><div class="f"><button data-a="pdf-rel">Exportar PDF</button><button data-a="copiar">Copiar tabela</button></div></div>
 <div class="seg" role="group" aria-label="Relatório">${Object.entries(REL).map(([k,v])=>`<button data-a="rel" data-r="${k}" aria-pressed="${k===rel}">${v}</button>`).join('')}</div>
 <div class="bar"><div class="f"><label>Mês<input id="dm" type="month" value="${ym(t)}"></label><label>De<input id="d1" type="date" value="${ym(t)}-01"></label><label>Até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Considerar<select id="fb"><option value="pag">Data do pagamento</option><option value="venc">Mês de vencimento</option></select></label><label>Proprietário<select id="fp"></select></label></div></div><div id="vb"></div>
 <details style="margin-top:40px"><summary class="sub" style="cursor:pointer">Manutenção dos dados</summary><div class="acts" style="justify-content:flex-start;margin-top:10px"><button data-a="exemplo">Carregar dados de exemplo</button><button class="d" data-a="limpar-exemplo">Apagar dados de exemplo</button><button data-a="backup">Baixar cópia de segurança (JSON)</button></div></details>`};
@@ -446,6 +446,46 @@ function extratoTxt(pid){const d1=$('#d1').value,d2=$('#d2').value,o=by('cliente
   const t=`PRESTAÇÃO DE CONTAS\n${o?.nome||''}\nPeríodo: ${fd(d1)} a ${fd(d2)}\n\n`+x.linhas.map(r=>`${r[0]}  ${r[1]} (${r[2]})  ${r[3]?'+'+R(r[3]):'−'+R(r[4])}`).join('\n')+`\n\nAluguéis recebidos: ${R(x.receb)}\nTaxa de administração: −${R(x.taxa)}\nDespesas do imóvel: −${R(x.desp)}\nLíquido do período: ${R(liq)}\nRepassado: ${R(x.repassado)}\nA repassar: ${R(x.pendente)}`;
   showDoc('Prestação de contas',timbrado('PRESTAÇÃO DE CONTAS','',corpo),'extrato-'+(o?.nome||'proprietario').replace(/\W+/g,'-')+'.html',t)}
 
+
+/* ---------- exportação em PDF ---------- */
+async function libsPdf(html){await loadScript('lib/jspdf.umd.min.js');await loadScript('lib/jspdf.plugin.autotable.min.js');if(html)await loadScript('lib/html2canvas.min.js');return window.jspdf.jsPDF}
+async function salvarPdf(doc,nome){const blob=doc.output('blob');if(dl){try{await dl.save({filename:nome,data:blob});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+async function relPdf(){
+  if(!relData||!relData.rows.length){toast('Nada para exportar');return}
+  toast('Gerando PDF…');
+  try{const jsPDF=await libsPdf();const e=cfg(),cor=hexRgb(corEmp()),doc=new jsPDF({orientation:relData.head.length>5?'landscape':'portrait',unit:'mm',format:'a4'});
+    const W=doc.internal.pageSize.getWidth(),M=12;let y=M,x=M;
+    if(/^data:image\/(png|jpeg)/.test(e.logo||'')){try{const pr=doc.getImageProperties(e.logo),h=16,w=Math.min(50,pr.width*h/pr.height);doc.addImage(e.logo,M,y,w,h);x=M+w+4}catch{}}
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...cor);doc.text(e.nome||'Imobiliária',x,y+6);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);doc.text([e.cnpj&&'CNPJ '+e.cnpj,e.creci&&'CRECI '+e.creci].filter(Boolean).join(' · '),x,y+11);
+    const tit=REL[rel]||'Relatório';doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...cor);doc.text(tit,W-M,y+6,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);doc.text('Emitido em '+fd(today()),W-M,y+11,{align:'right'});
+    y+=19;doc.setDrawColor(...cor);doc.setLineWidth(.8);doc.line(M,y,W-M,y);y+=6;
+    const vb=$('#vb'),intro=vb.querySelector('p.sub')?.textContent||'';doc.setTextColor(30);doc.setFontSize(9.5);
+    if(intro){const ls=doc.splitTextToSize(intro,W-2*M);doc.text(ls,M,y);y+=ls.length*4.5+2}
+    const fil=[...vb.querySelectorAll('.rfbar [data-rf]')].filter(i=>i.value).map(i=>i.closest('label').firstChild.textContent+': '+(i.tagName==='SELECT'?i.selectedOptions[0].text:i.value));
+    if(fil.length){doc.setFontSize(8.5);doc.setTextColor(90);const ls=doc.splitTextToSize('Filtros: '+fil.join(' · '),W-2*M);doc.text(ls,M,y);y+=ls.length*4+2}
+    const kp=[...vb.querySelectorAll('.kpi')].map(k=>[...k.children].map(c=>c.textContent.trim()).filter(Boolean));
+    if(kp.length){doc.autoTable({startY:y,margin:{left:M,right:M},theme:'plain',styles:{fontSize:8.5,cellPadding:1.5},body:[kp.map(k=>k[0]),kp.map(k=>k[1]||'')],bodyStyles:{},didParseCell:d=>{if(d.row.index===1){d.cell.styles.fontStyle='bold';d.cell.styles.fontSize=11}else d.cell.styles.textColor=90}});y=doc.lastAutoTable.finalY+4}
+    const n=new Set(relData.num||[]),fmt=(c,i)=>n.has(i)?R(num(c)):String(c??'');
+    const ft=vb.querySelector('#relTab tfoot tr:not([hidden])');const foot=ft?[[...ft.cells].map(c=>c.textContent)]:undefined;
+    doc.autoTable({startY:y,margin:{left:M,right:M,bottom:14},head:[relData.head],body:relData.rows.map(r=>r.map(fmt)),foot,showFoot:'lastPage',
+      styles:{fontSize:8.5,cellPadding:1.8,overflow:'linebreak'},headStyles:{fillColor:cor,textColor:255},footStyles:{fillColor:[238,240,245],textColor:20,fontStyle:'bold'},alternateRowStyles:{fillColor:[248,249,251]},
+      columnStyles:Object.fromEntries([...n].map(i=>[i,{halign:'right'}])),
+      didParseCell:d=>{if(n.has(d.column.index))d.cell.styles.halign='right'}});
+    const P=doc.internal.getNumberOfPages(),H=doc.internal.pageSize.getHeight(),rod=[e.endereco,e.cidade,e.tel,e.email].filter(Boolean).join(' · ');
+    for(let i=1;i<=P;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);if(rod)doc.text(rod,M,H-6);doc.text(`Página ${i} de ${P}`,W-M,H-6,{align:'right'})}
+    await salvarPdf(doc,'relatorio-'+(tit||rel).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-').toLowerCase()+'-'+today()+'.pdf')
+  }catch(err){console.error(err);toast('Não foi possível gerar o PDF')}}
+async function docPdf(el,nome){
+  toast('Gerando PDF…');
+  try{const jsPDF=await libsPdf(true);const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:32px;box-sizing:content-box';box.innerHTML=el.innerHTML;document.body.appendChild(box);
+    await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const cv=await html2canvas(box,{scale:2,backgroundColor:'#fff',useCORS:true});box.remove();
+    const doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),pxPorMm=cv.width/W,pagPx=Math.floor(H*pxPorMm);
+    for(let o=0,i=0;o<cv.height;o+=pagPx,i++){const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(pagPx,cv.height-o);c.getContext('2d').drawImage(cv,0,-o);if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,W,c.height/pxPorMm)}
+    await salvarPdf(doc,nome)}catch(err){console.error(err);toast('Não foi possível gerar o PDF')}}
 function confirmar(msg,fn,label='Excluir'){open('Confirmar',`<p>${esc(msg)}</p>`,async()=>{await fn()},label)}
 
 /* ---------- reajuste / renovação / encerramento ---------- */
@@ -472,7 +512,7 @@ function timbrado(titulo,numero,corpo){
 <div style="border-top:1px solid ${cor};padding-top:8px;font-size:11px;color:#555;text-align:center">${esc([e.endereco,e.cidade].filter(Boolean).join(' · '))}${e.endereco||e.cidade?'<br>':''}${esc([e.tel,e.email,e.site].filter(Boolean).join(' · '))}</div></div>`}
 const docFull=(title,inner)=>`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700&display=swap" rel="stylesheet"><style>@media print{body{background:#fff!important}.pg{box-shadow:none!important;margin:0!important}}</style></head><body style="margin:0;background:#eceef3"><div class="pg" style="max-width:720px;margin:24px auto;background:#fff;padding:36px;box-shadow:0 2px 12px #0002">${inner}</div></body></html>`;
 function showDoc(title,inner,fname,text,extra=''){
-  open(title,`<div class="recibo" id="doc" style="white-space:normal;border-top:1px solid #ccc">${inner}</div><div class="dfoot" style="justify-content:flex-start">${extra}<button type="button" data-a="dl-doc" data-f="${esc(fname)}">${dl?'Baixar documento':'Copiar documento (HTML)'}</button>${text?`<button type="button" data-a="copy-txt">Copiar texto</button>`:''}</div><p class="sub">O arquivo baixado abre no navegador e pode ser impresso ou salvo em PDF com o papel timbrado.</p>`,null);
+  open(title,`<div class="recibo" id="doc" style="white-space:normal;border-top:1px solid #ccc">${inner}</div><div class="dfoot" style="justify-content:flex-start">${extra}<button type="button" data-a="dl-doc" data-f="${esc(fname)}">Baixar PDF</button>${text?`<button type="button" data-a="copy-txt">Copiar texto</button>`:''}</div><p class="sub">O PDF sai com o papel timbrado da imobiliária.</p>`,null);
   $('#doc').dataset.doc=docFull(title,inner);$('#doc').dataset.txt=text||''}
 const tr2=(a,b,bold)=>`<tr><td style="padding:6px 0;border-bottom:1px solid #ddd${bold?';font-weight:600':''}">${a}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right${bold?';font-weight:600':''}">${b}</td></tr>`;
 const dataExt=()=>new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
@@ -543,7 +583,7 @@ function fatura(l){
 let sampleFn=null,assetsNs=null,impCtl=null;
 const digits=s=>String(s||'').replace(/\D/g,'');
 const normTxt=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function loadScript(src){return new Promise((ok,ko)=>{if(window.pdfjsLib)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
+const _scripts={};function loadScript(src){return _scripts[src]||(_scripts[src]=new Promise((ok,ko)=>{if(src.includes('pdf.min')&&window.pdfjsLib)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)}).catch(e=>{delete _scripts[src];throw e}))}
 function formImport(){
   if(!sampleFn){toast('A leitura automática só funciona aberta no Claude, conectada à sua conta');return}
   open('Importar contrato em PDF',`<p>Envie o PDF do contrato de locação. Se houver <b>aditivos</b>, selecione todos os PDFs juntos (contrato e aditivos): a IA lê do contrato original até o último aditivo e preenche as condições que valem hoje. Você confere tudo antes de salvar.</p><label>Arquivos PDF (contrato e aditivos)<input type="file" id="pdfIn" accept="application/pdf" multiple></label><div class="calc" id="impSt" hidden></div>`,null);
@@ -874,7 +914,8 @@ document.addEventListener('click',async e=>{
     case 'copiar':body();copiar(relData?[relData.head,...relData.rows].map(r=>r.map(c=>typeof c==='number'?c.toFixed(2).replace('.',','):c).join('\t')).join('\n'):'');break;
     case 'extrato-txt':extratoTxt(id);break;
     case 'copy-txt':copiar($('#doc').dataset.txt);break;
-    case 'dl-doc':baixar(b.dataset.f,$('#doc').dataset.doc,'text/html');break;
+    case 'dl-doc':docPdf($('#doc'),b.dataset.f.replace(/\.html?$/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'.pdf');break;
+    case 'pdf-rel':body();relPdf();break;
     case 'rm-logo':{const f=$('#fEmp');f.logo.value='';$('#logoPrev').innerHTML='<span class="sub">Sem logotipo</span>';break}
     case 'prev-timb':showDoc('Papel timbrado',timbrado('MODELO DE DOCUMENTO','0001','<p>Assim ficam o cabeçalho e o rodapé das faturas, recibos e prestações de contas.</p>'+assinatura()),'modelo-timbrado.html','');break;
     case 'exemplo':if(S.clientes.some(c=>c.exemplo))return toast('Os dados de exemplo já estão carregados');exemplo();break;
