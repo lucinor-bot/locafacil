@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "locafacil",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/_blob/*"]
+  },
+  // Banco de dados e arquivos: criados automaticamente no primeiro deploy
+  "d1_databases": [{ "binding": "DB", "database_name": "locafacil" }],
+  "kv_namespaces": [{ "binding": "ARQ" }],
+  // IA gratuita do Cloudflare (usada quando não há chave do Claude configurada)
+  "ai": { "binding": "AI" },
+  // Atualiza IGP-M, IPCA e INPC nos dias 2 e 12 às 7:23 (horário de Brasília)
+  "triggers": { "crons": ["23 10 2,12 * *"] },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,236 @@
+/* LocaFácil — ponte entre o app e o servidor no Cloudflare.
+   Oferece a mesma interface que o app usava dentro do Claude (window.claude.use('db'|'downloads'|'sample'|'assets')),
+   além da tela de login e do menu "Conta" (usuários, IA, backup, índices). */
+(() => {
+  const COLS = ['clientes', 'imoveis', 'contratos', 'lancamentos', 'config', 'indices', 'leads', 'tarefas', 'analises'];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  async function req(path, opt = {}) {
+    const r = await fetch(path, { credentials: 'same-origin', ...opt, headers: { ...(opt.body && !(opt.body instanceof FormData) ? { 'content-type': 'application/json' } : {}), ...(opt.headers || {}) } });
+    let d = null; try { d = await r.json(); } catch { }
+    if (r.status === 401 && d?.code === 'unauthenticated') { mostrarLogin(); }
+    if (!r.ok) throw Object.assign(new Error(d?.error || 'Erro ' + r.status), { code: d?.code || 'http_' + r.status, status: r.status });
+    return d;
+  }
+
+  /* ---------- estilos ---------- */
+  const css = document.createElement('style');
+  css.textContent = `
+#lf-login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+#lf-login form,.lf-box{width:min(420px,100%);display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+#lf-login img{height:110px;width:auto;justify-self:center}
+#lf-login p{margin:0;font-size:14px;color:var(--mute)}
+.lf-err{color:var(--bad);font-size:14px;min-height:1em}
+#lf-conta-btn{font-size:14px;min-height:36px;padding:6px 12px}
+#lf-dlg{width:min(640px,96vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0}
+#lf-dlg::backdrop{background:#0008}
+#lf-dlg .in{padding:20px;display:grid;gap:18px}
+#lf-dlg section{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+#lf-dlg h3{font-size:17px}#lf-dlg .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+#lf-dlg .row>label{flex:1 1 180px}#lf-dlg small{color:var(--mute)}
+#lf-dlg table{width:100%;border-collapse:collapse;font-size:14px}`;
+  document.head.appendChild(css);
+
+  /* ---------- login ---------- */
+  let logado = null, aoLogar = [];
+  const esperarLogin = () => logado ? Promise.resolve(logado) : new Promise(r => aoLogar.push(r));
+
+  async function mostrarLogin() {
+    logado = null;
+    let me = {}; try { const r = await fetch('/api/me', { credentials: 'same-origin' }); me = await r.json(); } catch { }
+    if (me.usuario) return entrou(me.usuario);
+    let el = document.getElementById('lf-login');
+    if (!el) { el = document.createElement('div'); el.id = 'lf-login'; document.body.appendChild(el); }
+    const primeiro = !!me.primeiroAcesso;
+    el.innerHTML = `<form autocomplete="on">
+      <img src="logo.png" alt="LocaFácil">
+      <h2 style="font-size:22px">${primeiro ? 'Primeiro acesso' : 'Entrar'}</h2>
+      ${primeiro ? '<p>Crie o acesso do administrador. Depois você cadastra os outros usuários no menu Conta.</p><label>Seu nome<input name="nome" required autocomplete="name"></label>' : ''}
+      <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+      <label>Senha<input name="senha" type="password" required minlength="${primeiro ? 8 : 1}" autocomplete="${primeiro ? 'new-password' : 'current-password'}"></label>
+      <div class="lf-err" role="alert"></div>
+      <button class="p" type="submit">${primeiro ? 'Criar acesso e entrar' : 'Entrar'}</button></form>`;
+    const f = el.querySelector('form');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const b = f.querySelector('button'); b.disabled = true;
+      try {
+        await req(primeiro ? '/api/setup' : '/api/login', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+        const r = await req('/api/me'); entrou(r.usuario);
+      } catch (e) { f.querySelector('.lf-err').textContent = e.message; b.disabled = false; }
+    };
+    f.querySelector('input').focus();
+  }
+  function entrou(u) {
+    logado = u;
+    document.getElementById('lf-login')?.remove();
+    botaoConta();
+    aoLogar.splice(0).forEach(r => r(u));
+    if (sync.iniciado) sync.puxar(true);
+  }
+
+  /* ---------- banco (sincronização) ---------- */
+  const sync = {
+    iniciado: false, since: 0, docs: Object.fromEntries(COLS.map(c => [c, new Map()])), ouvintes: Object.fromEntries(COLS.map(c => [c, []])),
+    emitir(cols) {
+      for (const c of cols) {
+        const docs = [...this.docs[c].entries()].map(([id, data]) => ({ id, data: () => data }));
+        for (const o of this.ouvintes[c]) try { o({ docs, metadata: { fromCache: false } }); } catch (e) { console.error(e); }
+      }
+    },
+    async puxar(tudo) {
+      try {
+        const r = await req('/api/sync?since=' + (tudo ? 0 : this.since));
+        const mudou = new Set(tudo ? COLS : []);
+        if (tudo) for (const c of COLS) this.docs[c].clear();
+        for (const d of r.docs) {
+          if (!this.docs[d.col]) continue;
+          if (d.data == null) { if (this.docs[d.col].delete(d.id)) mudou.add(d.col); }
+          else { this.docs[d.col].set(d.id, d.data); mudou.add(d.col); }
+        }
+        this.since = r.agora;
+        this.emitir(mudou);
+        this.falhas = 0;
+      } catch (e) { this.falhas = (this.falhas || 0) + 1; if (this.falhas === 3) console.warn('Sem conexão com o servidor', e); }
+    },
+    iniciar() {
+      if (this.iniciado) return; this.iniciado = true;
+      this.puxar(true);
+      setInterval(() => { if (logado && document.visibilityState === 'visible') this.puxar(); }, 15000);
+      document.addEventListener('visibilitychange', () => { if (logado && document.visibilityState === 'visible') this.puxar(); });
+    },
+  };
+  const db = {
+    collection(col) {
+      return {
+        doc(id) {
+          return {
+            async set(data) {
+              await req(`/api/doc/${col}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) });
+              sync.docs[col].set(id, data); sync.emitir([col]);
+            },
+            async delete() {
+              await req(`/api/doc/${col}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+              sync.docs[col].delete(id); sync.emitir([col]);
+            },
+          };
+        },
+        onSnapshot(cb) {
+          sync.ouvintes[col].push(cb);
+          sync.iniciar();
+          return () => { sync.ouvintes[col] = sync.ouvintes[col].filter(x => x !== cb); };
+        },
+      };
+    },
+  };
+
+  /* ---------- downloads ---------- */
+  const downloads = {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename || 'arquivo';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    },
+  };
+
+  /* ---------- IA ---------- */
+  const paraDataURL = b => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(b); });
+  const sample = {
+    async limits() { return { images: { maxCount: 8 } }; },
+    async json(prompt, opt = {}) {
+      const imagens = [];
+      for (const b of opt.images || []) imagens.push(typeof b === 'string' ? b : await paraDataURL(b));
+      try {
+        const r = await req('/api/ia/json', { method: 'POST', body: JSON.stringify({ prompt, imagens }), signal: opt.signal });
+        return r.resultado;
+      } catch (e) {
+        if (e.name === 'AbortError') throw { code: 'cancelled' };
+        if (e.message && !['invalid_json', 'empty_completion', 'cancelled'].includes(e.code)) mostrarAviso(e.message);
+        throw { code: e.code };
+      }
+    },
+  };
+  function mostrarAviso(msg) { const t = document.getElementById('toast'); if (t) { t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 6000); } }
+
+  /* ---------- arquivos ---------- */
+  const assets = {
+    async upload(file) { const fd = new FormData(); fd.append('arquivo', file, file.name || 'arquivo'); return req('/api/arquivo', { method: 'POST', body: fd }); },
+  };
+
+  /* ---------- menu Conta ---------- */
+  function botaoConta() {
+    const top = document.querySelector('header .top');
+    if (!top || document.getElementById('lf-conta-btn')) return;
+    const b = document.createElement('button'); b.id = 'lf-conta-btn'; b.type = 'button'; b.textContent = 'Conta';
+    b.onclick = abrirConta; top.appendChild(b);
+  }
+  async function abrirConta() {
+    let d = document.getElementById('lf-dlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'lf-dlg'; document.body.appendChild(d); }
+    const adm = logado?.admin;
+    const ia = await req('/api/ia').catch(() => ({}));
+    const us = adm ? (await req('/api/usuarios').catch(() => ({ usuarios: [] }))).usuarios : [];
+    d.innerHTML = `<div class="in">
+      <div class="row" style="justify-content:space-between"><div><b>${esc(logado.nome)}</b><br><small>${esc(logado.email)}${adm ? ' · administrador' : ''}</small></div>
+        <div class="row"><button type="button" data-a="sair">Sair</button><button type="button" data-a="fechar">Fechar</button></div></div>
+      <section><h3>Trocar senha</h3><form class="row" data-f="senha"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Nova senha<input name="nova" type="password" minlength="8" required autocomplete="new-password"></label><button>Salvar</button></form></section>
+      <section><h3>Leitura de PDF por IA</h3>
+        <small>${ia.provedor === 'claude' ? `Usando o Claude (${esc(ia.modelo)}), chave terminada em ${esc(ia.chaveFinal)}. O custo é cobrado na conta da API da imobiliária.` : 'Usando a IA gratuita do Cloudflare (cota diária). Para usar o Claude, cole uma chave de API criada em console.anthropic.com.'}</small>
+        ${adm ? `<form class="row" data-f="ia"><label>Chave do Claude (sk-ant-…)<input name="chave" type="password" autocomplete="off" placeholder="${ia.chaveFinal ? '•••• ' + esc(ia.chaveFinal) : ''}"></label><label>Modelo<input name="modelo" value="${esc(ia.modelo || '')}"></label><button>Salvar</button>${ia.chaveFinal ? '<button type="button" class="d" data-a="semchave">Remover chave</button>' : ''}</form>` : ''}
+      </section>
+      ${adm ? `<section><h3>Usuários</h3>
+        <table><tbody>${us.map(x => `<tr><td>${esc(x.nome)}<br><small>${esc(x.email)}</small></td><td>${x.admin ? 'Administrador' : 'Usuário'}</td><td>${x.email === logado.email ? '' : `<button type="button" class="d" data-a="rmuser" data-e="${esc(x.email)}">Remover</button>`}</td></tr>`).join('')}</tbody></table>
+        <form class="row" data-f="user"><label>Nome<input name="nome" required></label><label>E-mail<input name="email" type="email" required></label><label>Senha inicial<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label><label class="ck"><input type="checkbox" name="admin"> Administrador</label><button>Adicionar</button></form></section>
+      <section><h3>Backup</h3><small>Baixe todos os dados em JSON ou importe um backup (por exemplo, o exportado da versão antiga).</small>
+        <div class="row"><button type="button" data-a="backup">Baixar backup</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Importar backup<input type="file" accept=".json,application/json" data-a="importar" hidden></label></div></section>
+      <section><h3>Índices</h3><small>IGP-M, IPCA e INPC são atualizados sozinhos nos dias 2 e 12.</small><div class="row"><button type="button" data-a="indices">Atualizar agora</button></div></section>` : ''}
+      <div class="lf-err" role="status"></div></div>`;
+    const msg = t => { d.querySelector('.lf-err').textContent = t; };
+    d.onclick = async ev => {
+      const a = ev.target.closest('[data-a]')?.dataset.a; if (!a || a === 'importar') return;
+      try {
+        if (a === 'fechar') d.close();
+        if (a === 'sair') { await req('/api/logout', { method: 'POST' }); location.reload(); }
+        if (a === 'semchave') { await req('/api/ia', { method: 'POST', body: JSON.stringify({ remover: true }) }); abrirConta(); }
+        if (a === 'rmuser') { if (confirm('Remover o acesso de ' + ev.target.dataset.e + '?')) { await req('/api/usuarios/' + encodeURIComponent(ev.target.dataset.e), { method: 'DELETE' }); abrirConta(); } }
+        if (a === 'indices') { msg('Atualizando…'); const r = await req('/api/indices/atualizar', { method: 'POST' }); await sync.puxar(); msg('Últimos meses: ' + Object.entries(r).map(([k, v]) => k + ' ' + v).join(' · ')); }
+        if (a === 'backup') {
+          const colecoes = Object.fromEntries(COLS.map(c => [c, [...sync.docs[c].entries()].map(([id, x]) => ({ id, ...x }))]));
+          downloads.save({ filename: 'locafacil-backup-' + new Date().toISOString().slice(0, 10) + '.json', data: new Blob([JSON.stringify({ app: 'LocaFácil', exportado: new Date().toISOString(), colecoes }, null, 1)], { type: 'application/json' }) });
+        }
+      } catch (e) { msg(e.message); }
+    };
+    d.onchange = async ev => {
+      if (ev.target.dataset.a !== 'importar' || !ev.target.files[0]) return;
+      try {
+        const j = JSON.parse(await ev.target.files[0].text());
+        const colecoes = j.colecoes || j;
+        const n = Object.values(colecoes).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0);
+        if (!confirm(`Importar ${n} registros? Registros com o mesmo código serão substituídos.`)) return;
+        msg('Importando…'); const r = await req('/api/importar', { method: 'POST', body: JSON.stringify({ colecoes }) });
+        await sync.puxar(true); msg(r.importados + ' registros importados.');
+      } catch (e) { msg('Não foi possível importar: ' + e.message); }
+    };
+    d.onsubmit = async ev => {
+      ev.preventDefault(); const f = ev.target; const v = Object.fromEntries(new FormData(f));
+      try {
+        if (f.dataset.f === 'senha') { await req('/api/senha', { method: 'POST', body: JSON.stringify(v) }); f.reset(); msg('Senha alterada.'); }
+        if (f.dataset.f === 'ia') { await req('/api/ia', { method: 'POST', body: JSON.stringify({ chave: v.chave || undefined, modelo: v.modelo }) }); abrirConta(); }
+        if (f.dataset.f === 'user') { await req('/api/usuarios', { method: 'POST', body: JSON.stringify({ ...v, admin: !!v.admin }) }); abrirConta(); }
+      } catch (e) { msg(e.message); }
+    };
+    if (!d.open) d.showModal();
+  }
+
+  /* ---------- interface usada pelo app ---------- */
+  window.claude = {
+    async use(nome) {
+      if (nome === 'db') { await esperarLogin(); return db; }
+      if (nome === 'downloads') return downloads;
+      if (nome === 'sample') return sample;
+      if (nome === 'assets') return assets;
+      throw { code: 'not_granted' };
+    },
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrarLogin); else mostrarLogin();
+})();

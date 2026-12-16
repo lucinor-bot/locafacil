@@ -96,6 +96,7 @@ dialog h3{font-size:22px;margin-bottom:14px}
 <main id="main"><p class="sub">Carregando…</p></main>
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
 <div class="toast" id="toast" role="status"></div>
+<script src="api.js"></script>
 <script src="qrcode.js"></script>
 <script>
 {
@@ -152,7 +153,7 @@ const VIEWS={painel:'Painel',crm:'CRM',clientes:'Clientes',imoveis:'Imóveis',co
 let cur='painel';
 function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${k===cur?'aria-current="page"':''}>${v}</a>`).join('')}
 function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'painel';nav();$('#main').innerHTML=(warn())+SHELL[cur]();body()}
-function warn(){return live?'':`<div class="note" id="warn">${db===null&&loaded.size===0&&!demoMsg?'Conectando ao banco de dados…':'Modo sem conexão: o que você cadastrar agora fica só nesta tela e se perde ao fechar. Abra pelo link do Claude, conectado à sua conta, para salvar.'}</div>`}
+function warn(){return live?'':`<div class="note" id="warn">${db===null&&loaded.size===0&&!demoMsg?'Conectando ao servidor…':'Modo sem conexão: o que você cadastrar agora fica só nesta tela e se perde ao fechar. Verifique sua internet e recarregue a página.'}</div>`}
 let demoMsg=false;
 function body(){const b=$('#vb');if(b)b.innerHTML=BODY[cur]()}
 function refresh(){body()}
@@ -470,7 +471,7 @@ const normTxt=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 function loadScript(src){return new Promise((ok,ko)=>{if(window.pdfjsLib)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
 function formImport(){
   if(!sampleFn){toast('A leitura automática só funciona aberta no Claude, conectada à sua conta');return}
-  open('Importar contrato em PDF',`<p>Envie o PDF do contrato de locação. O Claude lê o documento e preenche proprietário, inquilino, fiador, imóvel e condições. Você confere tudo antes de salvar.</p><label>Arquivo PDF<input type="file" id="pdfIn" accept="application/pdf"></label><div class="calc" id="impSt" hidden></div>`,null);
+  open('Importar contrato em PDF',`<p>Envie o PDF do contrato de locação. A IA lê o documento e preenche proprietário, inquilino, fiador, imóvel e condições. Você confere tudo antes de salvar.</p><label>Arquivo PDF<input type="file" id="pdfIn" accept="application/pdf"></label><div class="calc" id="impSt" hidden></div>`,null);
 }
 async function lerPdf(file){
   const st=$('#impSt');const say=t=>{st.hidden=false;st.textContent=t};
@@ -487,7 +488,7 @@ async function lerPdf(file){
       images=[];const m=Math.min(pdf.numPages,lim.images.maxCount||5,8);
       for(let i=1;i<=m;i++){say(`PDF escaneado: preparando página ${i} de ${m}…`);const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.6});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;images.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
     }
-    say('O Claude está lendo o contrato. Isso costuma levar de 20 a 60 segundos…');
+    say('A IA está lendo o contrato. Isso costuma levar de 20 a 60 segundos…');
     st.insertAdjacentHTML('beforeend',' <button type="button" class="s" data-a="imp-stop">Parar</button>');
     const pessoa='{"nome":"","doc":"CPF ou CNPJ","rg":"","tel":"","email":"","endereco":"","profissao":"","pix":"chave ou conta bancária"}';
     const prompt=`Você extrai dados de contratos de locação de imóveis no Brasil para um sistema de gestão. Leia o contrato ${images?'nas imagens anexas':'abaixo'} e responda SOMENTE com um JSON neste formato:
@@ -501,7 +502,7 @@ Regras: use null quando a informação não estiver no contrato; nunca invente. 
     revisar(r,file);
   }catch(e){
     const c=e?.code;if(c==='cancelled')return say('Leitura cancelada.');
-    say(c==='not_granted'||c==='sampling_disabled'?'A leitura pelo Claude não foi autorizada nesta conta.':c==='rate_limited'?'Limite de uso do Claude atingido. Tente de novo mais tarde.':c==='invalid_json'||c==='empty_completion'?'Não consegui entender a resposta. Tente de novo.':c==='prompt_too_large'?'O contrato é grande demais para ler de uma vez.':c==='refused'?'O Claude não processou este arquivo.':'Não foi possível ler o PDF. Confira se o arquivo não está protegido por senha e tente de novo.');console.error(e)}
+    say(c==='not_granted'||c==='sampling_disabled'?'Leitura por IA indisponível: confira a chave do Claude em Conta.':c==='rate_limited'?'Limite de uso da IA atingido. Tente de novo mais tarde.':c==='invalid_json'||c==='empty_completion'?'Não consegui entender a resposta. Tente de novo.':c==='prompt_too_large'?'O contrato é grande demais para ler de uma vez.':c==='refused'?'A IA não processou este arquivo.':'Não foi possível ler o PDF. Confira se o arquivo não está protegido por senha e tente de novo.');console.error(e)}
 }
 const S_=v=>v==null?'':String(v);const N_=v=>v==null||v===''?'':num(v);
 function matchCli(p){if(!p?.nome&&!p?.doc)return '';const d=digits(p.doc);const m=S.clientes.find(c=>d.length>=11&&digits(c.doc)===d)||S.clientes.find(c=>normTxt(c.nome)===normTxt(p.nome));return m?.id||''}
@@ -655,7 +656,7 @@ function formAnalise(a={}){
   open(a.id?'Análise de cadastro: '+(a.nome||''):'Nova análise de cadastro',`<div class="fg">${inp('nome','Nome do pretendente',a.nome,'text','rw')}${inp('cpf','CPF / CNPJ',a.cpf)}${inp('nasc','Nascimento',a.nasc,'date')}${inp('tel','Telefone',a.tel)}${inp('profissao','Profissão / empresa',a.profissao)}${inp('renda','Renda mensal comprovada (R$)',a.renda,'number')}${inp('rendaCompl','Renda de quem compõe (R$)',a.rendaCompl,'number')}${sel('imovelId','Imóvel pretendido',[['','—'],...S.imoveis.map(i=>[i.id,imoLabel(i)+' · '+R(i.aluguel)])],a.imovelId,'w')}${inp('aluguel','Aluguel negociado (R$, se diferente)',a.aluguel,'number')}
 <label class="ck w"><input type="checkbox" name="consentimento" ${a.consentimento?'checked':''}> O pretendente autorizou a consulta do CPF (LGPD)</label>${inp('consentData','Data da autorização',a.consentData||'','date')}
 <div class="w"><b>Documentos recebidos</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px;margin-top:6px">${DOCS_AN.map(([k,t])=>`<label class="ck"><input type="checkbox" name="doc_${k}" ${d[k]?'checked':''}> ${t}</label>`).join('')}</div></div>
-<div class="w" style="margin-top:6px"><b>Consulta ao birô de crédito</b><p class="sub" style="margin:2px 0 6px">Faça a consulta no site do seu fornecedor (Serasa, Boa Vista, Direct Data…) e envie o PDF do relatório: o Claude preenche os campos abaixo.</p><label>Relatório em PDF<input type="file" id="bureauIn" accept="application/pdf,image/png,image/jpeg"></label><div class="calc" id="bureauSt" hidden></div>${a.relatorioId?`<p class="sub"><a href="/_blob/${encodeURIComponent(a.relatorioId)}" target="_blank" rel="noopener">Ver relatório guardado</a></p>`:''}</div>
+<div class="w" style="margin-top:6px"><b>Consulta ao birô de crédito</b><p class="sub" style="margin:2px 0 6px">Faça a consulta no site do seu fornecedor (Serasa, Boa Vista, Direct Data…) e envie o PDF do relatório: a IA preenche os campos abaixo.</p><label>Relatório em PDF<input type="file" id="bureauIn" accept="application/pdf,image/png,image/jpeg"></label><div class="calc" id="bureauSt" hidden></div>${a.relatorioId?`<p class="sub"><a href="/_blob/${encodeURIComponent(a.relatorioId)}" target="_blank" rel="noopener">Ver relatório guardado</a></p>`:''}</div>
 ${inp('b_fonte','Fornecedor da consulta',b.fonte)}${inp('b_data','Data da consulta',b.data,'date')}${inp('b_score','Score',b.score,'number')}${inp('b_restricoes','Restrições (quantidade)',b.restricoes,'number')}${inp('b_valorRestricoes','Valor das restrições (R$)',b.valorRestricoes,'number')}${inp('b_protestos','Protestos',b.protestos,'number')}${inp('b_processos','Processos judiciais',b.processos,'number')}${txt('b_obs','Resumo do relatório',b.obs)}
 <input type="hidden" name="relatorioId" value="${esc(a.relatorioId||'')}">
 <div class="w calc" id="anaCalc"></div>
@@ -678,7 +679,7 @@ async function lerBureau(file){
       const pdf=await pdfjsLib.getDocument({data:(await file.arrayBuffer()).slice(0)}).promise;for(let i=1;i<=Math.min(pdf.numPages,40);i++){const tc=await(await pdf.getPage(i)).getTextContent();txt+='\n'+tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')}
       if(txt.replace(/\s/g,'').length<200){const lim=await sampleFn.limits().catch(()=>null);if(!lim?.images)return say('Relatório sem texto legível. Preencha os campos à mão.');images=[];for(let i=1;i<=Math.min(pdf.numPages,lim.images.maxCount||5,6);i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;images.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}}}
     else images=[file];
-    say('O Claude está lendo o relatório…');
+    say('A IA está lendo o relatório…');
     const opt={signal:impCtl.signal,modelTier:'default'};if(images)opt.images=images;
     const r=await sampleFn.json(`Você lê relatórios de consulta de CPF/CNPJ de birôs de crédito brasileiros (Serasa, Boa Vista/SCPC, SPC, Direct Data, Quod etc.) para análise de locação. ${images?'O relatório está nas imagens anexas.':''} Responda SOMENTE com JSON:
 {"fonte":"nome do birô","data":"AAAA-MM-DD da consulta","nome":"","cpf":"","nasc":"AAAA-MM-DD","score":número ou null,"restricoes":quantidade de pendências/negativações,"valorRestricoes":valor total em reais,"protestos":quantidade,"processos":quantidade de ações judiciais,"renda":renda estimada em reais ou null,"obs":"resumo objetivo em até 400 caracteres: principais pendências, credores, datas"}
@@ -689,7 +690,7 @@ Use null quando não houver a informação e 0 quando o relatório disser que n�
     if(assetsNs){try{const u=await assetsNs.upload(file);frm.relatorioId.value=u.id}catch(e){}}
     frm.dispatchEvent(new Event('input'));say('Relatório lido. Confira os campos e clique em Salvar análise.'+(cpfValido(frm.cpf.value)||!frm.cpf.value?'':' Atenção: o CPF do relatório não confere.'));
     if(r.cpf&&frm.cpf.value&&digits(r.cpf)!==digits(frm.cpf.value))say('Atenção: o CPF do relatório ('+r.cpf+') é diferente do CPF da ficha. Confira.');
-  }catch(e){say(e?.code==='cancelled'?'Leitura cancelada.':e?.code==='not_granted'?'A leitura pelo Claude não foi autorizada.':'Não consegui ler o relatório. Preencha os campos à mão.');console.error(e)}}
+  }catch(e){say(e?.code==='cancelled'?'Leitura cancelada.':e?.code==='not_granted'?'Leitura por IA indisponível: confira a chave do Claude em Conta.':'Não consegui ler o relatório. Preencha os campos à mão.');console.error(e)}}
 function termoLgpd(f){const e=cfg();
   const corpo=`<p>Eu, <b>${esc(f.nome||'____________________________')}</b>, CPF/CNPJ ${esc(f.cpf||'______________')}, autorizo ${esc(e.nome||'a imobiliária')}${e.cnpj?', CNPJ '+esc(e.cnpj):''} a consultar meus dados cadastrais e de crédito em birôs de proteção ao crédito e em bases públicas, exclusivamente para análise da minha proposta de locação${f.imovelId?' do imóvel situado em '+esc(by('imoveis',f.imovelId)?.endereco||''):''}.</p><p>Estou ciente de que os dados serão tratados conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), guardados apenas pelo tempo necessário e não compartilhados para outros fins, e de que posso pedir acesso, correção ou exclusão a qualquer momento.</p><p style="text-align:right">${esc(e.cidade?e.cidade+', ':'')}${dataExt()}</p><div style="margin-top:48px;text-align:center"><div style="display:inline-block;min-width:280px;border-top:1px solid #333;padding-top:4px">${esc(f.nome||'Assinatura do pretendente')}</div></div>`;
   showDoc('Autorização de consulta',timbrado('AUTORIZAÇÃO DE CONSULTA','',corpo),'autorizacao-consulta.html','')}
