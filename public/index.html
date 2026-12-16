@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocaFácil</title>
+<meta name="claude:search" content="LocaFácil: sistema de gestão de locações de imóveis para imobiliárias: cadastro de clientes (proprietários, inquilinos e fiadores), imóveis e contratos, geração de cobranças de aluguel, baixa de recebimentos com multa e juros, repasses aos proprietários e pagamentos. Traz CRM com funil de interessados em quadro, agenda de visitas e tarefas, análise de cadastro do inquilino com leitura do relatório de crédito, painel com ocupação e inadimplência e relatórios de recebimentos, pagamentos, fluxo de caixa, inadimplência e prestação de contas, com importação de contratos em PDF lidos pelo Claude, exportação CSV, recibos e faturas com QR Code PIX, e reajuste automático pelo IGP-M, IPCA ou INPC. Visual de painel administrativo em azul-marinho e dourado, com logotipo de casa e sinal de visto.">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:ital,wght@0,600;0,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08101f);--ink:light-dark(#0b0d12,#e8ebf5);--mute:light-dark(#545b70,#9aa3c0);
+--zone:light-dark(#f1f4f9,#121a2e);--line:light-dark(#d6dcf0,#252e52);--card:light-dark(#ffffff,#0f1427);
+--acc:light-dark(#0b2a55,#e3b23c);--gold:#e0a91f;--strip:#0b2a55;--ok:light-dark(#0a7a3d,#45d08f);--bad:light-dark(#c3261f,#ff7a70);--warn:light-dark(#a35f00,#f2b54f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,4vw,34px)}h3{font-size:18px}
+.scroll{overflow-x:auto}
+header{background:#fff;color:#0b2a55}
+.navband{background:var(--strip);border-bottom:4px solid var(--gold)}
+.brand img{display:block;height:86px;width:auto}#st{color:#0b2a55;opacity:.8}
+.top{max-width:1240px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.top h1{font-size:22px;margin:0}.top small{opacity:.8;font-size:13px}
+nav{max-width:1240px;margin:auto;padding:8px 16px 0;display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:500;opacity:.85;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1;box-shadow:inset 0 3px var(--gold)}
+nav a:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+.note{background:var(--zone);border-left:4px solid var(--warn);padding:10px 14px;margin-bottom:16px;font-size:14px;border-radius:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.bar .f{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+button,.btn{font:500 15px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#08101f)}
+button.d{color:var(--bad)}
+button.s{min-height:36px;padding:5px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+label.ck{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}label.ck input{width:22px;min-height:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:18px 0 24px}
+.kpi{background:var(--zone);border-radius:10px;padding:16px}
+.kpi b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Montserrat,sans-serif;margin:4px 0}
+.kpi span{font-size:13px;color:var(--mute)}.kpi.bad b{color:var(--bad)}.kpi.ok b{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card)}
+.panel h3{margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tfoot td{font-weight:600;border-top:2px solid var(--line)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--zone);white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--bad)}.tag.warn{color:var(--warn)}.tag.acc{color:var(--acc)}
+.sub{font-size:13px;color:var(--mute)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--zone);border-radius:10px}
+.chart{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;font-size:13px}
+.bars{display:grid;gap:3px}.bars i{display:block;height:12px;border-radius:3px;min-width:2px}
+.bars i.e{background:light-dark(#0b2a55,#7f9cd6)}.bars i.s{background:var(--gold)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+dialog{border:0;border-radius:12px;padding:0;width:min(720px,96vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#08101f99}
+dialog form{padding:20px}
+dialog h3{font-size:22px;margin-bottom:14px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.fg .w{grid-column:1/-1}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.calc{background:var(--zone);border-radius:8px;padding:12px;margin-top:12px;font-size:14px;display:grid;gap:4px}
+.calc div{display:flex;justify-content:space-between;gap:8px}
+.recibo{background:#fff;color:#111;border:1px solid #ccc;border-top:4px solid var(--gold);padding:22px;border-radius:6px;font:15px/1.6 Inter,sans-serif;white-space:pre-wrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#08101f);border-color:var(--acc)}
+[hidden]{display:none!important}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;padding-bottom:10px}
+.col{background:var(--zone);border-radius:10px;padding:10px;min-height:160px}.col h3{font-size:15px;margin:2px 0 10px;display:flex;justify-content:space-between}
+.lead{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px;margin-bottom:8px;font-size:14px;cursor:grab}.lead.drag{opacity:.5}
+.lnk{border:0;background:none;padding:0;min-height:0;color:var(--ink);text-align:left;font-size:15px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:15px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack tfoot tr{border:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').tHead;c.dataset.l=h?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<div class="top"><h1 class="brand"><img src="logo.png" alt="LocaFácil, gestão de locações de imóveis" width="440" height="328"></h1><small id="st">Conectando ao banco de dados…</small></div>
+<div class="navband"><nav id="nav"></nav></div>
+</header>
+<main id="main"><p class="sub">Carregando…</p></main>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="qrcode.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const R=v=>brl.format(+v||0);
+const num=v=>{if(typeof v==='number')return v;v=String(v||'').trim();if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return +v||0};
+const r2=v=>Math.round(v*100)/100;
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fd=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d?d+'/'+m+'/'+y:m+'/'+y};
+const addM=(s,n)=>{const d=pd(s),day=d.getDate();const x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ds(x)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const ym=s=>String(s||'').slice(0,7);
+const mesNome=s=>{const [y,m]=s.split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][m-1]+'/'+y.slice(2)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+const COLS=['clientes','imoveis','contratos','lancamentos','config','indices','leads','tarefas','analises'];
+const S={analises:[],clientes:[],imoveis:[],contratos:[],lancamentos:[],config:[],indices:[],leads:[],tarefas:[]};
+let db=null,dl=null,live=false,loaded=new Set();
+const TIPOS_CLI={proprietario:'Proprietário',inquilino:'Inquilino',fiador:'Fiador'};
+const TIPOS_IMO=['Apartamento','Casa','Sala comercial','Loja','Galpão','Terreno','Kitnet','Outro'];
+const GARANTIAS=['Fiador','Caução','Seguro fiança','Título de capitalização','Sem garantia'];
+const INDICES=['IGP-M','IPCA','INPC','IVAR','Fixo'];
+const SERIES={'IGP-M':189,'IPCA':433,'INPC':188};
+const CAT={receita:['Aluguel','Taxa de administração','Taxa de intermediação','Multa/juros avulsos','Outras receitas'],despesa:['Repasse ao proprietário','Manutenção','Condomínio','IPTU','Água/Luz','Comissão','Despesas administrativas','Outras despesas']};
+const FORMAS=['PIX','Boleto','Transferência','Dinheiro','Cartão','Cheque'];
+
+const by=(c,id)=>S[c].find(x=>x.id===id);
+const nomeCli=id=>by('clientes',id)?.nome||'—';
+const imoLabel=i=>i?(i.codigo?i.codigo+' · ':'')+i.endereco:'—';
+const contratoAtivo=imId=>S.contratos.find(c=>c.imovelId===imId&&c.status==='ativo');
+const fimContrato=c=>addD(addM(c.inicio,+c.meses||12),-1);
+const proxReajuste=c=>{if(c.indice==='Fixo')return null;const base=c.ultimoReajuste||c.inicio;let r=addM(base,12);return r};
+const statusL=l=>l.pago?'pago':(l.venc<today()?'atrasado':'pendente');
+const tagL=l=>{const s=statusL(l);return `<span class="tag ${s==='pago'?'ok':s==='atrasado'?'bad':'warn'}">${s==='pago'?'Pago':s==='atrasado'?'Atrasado':'Em aberto'}</span>`};
+
+async function save(col,o){
+  const id=o.id||uid();const data={...o};delete data.id;data.atualizado=new Date().toISOString();
+  if(db){await db.collection(col).doc(id).set(data)}
+  else{const a=S[col],i=a.findIndex(x=>x.id===id);const v={id,...data};i<0?a.push(v):a[i]=v;refresh()}
+  return id;
+}
+async function del(col,id){if(db)await db.collection(col).doc(id).delete();else{S[col]=S[col].filter(x=>x.id!==id);refresh()}}
+async function safe(fn,msg){try{await fn();if(msg)toast(msg)}catch(e){console.error(e);toast(e?.code==='quota_exceeded'?'Limite do banco atingido: apague registros antigos.':'Não foi possível salvar. Tente de novo.')}}
+
+/* ---------- navegação ---------- */
+const VIEWS={painel:'Painel',crm:'CRM',clientes:'Clientes',imoveis:'Imóveis',contratos:'Contratos',financeiro:'Financeiro',relatorios:'Relatórios',empresa:'Empresa e índices'};
+let cur='painel';
+function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${k===cur?'aria-current="page"':''}>${v}</a>`).join('')}
+function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'painel';nav();$('#main').innerHTML=(warn())+SHELL[cur]();body()}
+function warn(){return live?'':`<div class="note" id="warn">${db===null&&loaded.size===0&&!demoMsg?'Conectando ao banco de dados…':'Modo sem conexão: o que você cadastrar agora fica só nesta tela e se perde ao fechar. Abra pelo link do Claude, conectado à sua conta, para salvar.'}</div>`}
+let demoMsg=false;
+function body(){const b=$('#vb');if(b)b.innerHTML=BODY[cur]()}
+function refresh(){body()}
+addEventListener('hashchange',route);
+
+/* ---------- views ---------- */
+const SHELL={},BODY={};
+
+SHELL.painel=()=>`<div class="bar"><div><h2>Visão geral</h2><p class="sub" style="margin:6px 0 0">Hoje, ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div>
+<div class="f"><button class="p" data-a="novo-contrato">Novo contrato</button><button data-a="importar">Importar contrato em PDF</button><button data-a="novo-lanc" data-t="receita">Lançar recebimento</button><button data-a="novo-lanc" data-t="despesa">Lançar pagamento</button></div></div><div id="vb"></div>`;
+BODY.painel=()=>{
+  const t=today(),mes=ym(t);
+  const total=S.imoveis.length,alug=S.imoveis.filter(i=>contratoAtivo(i.id)).length;
+  const alugueis=S.lancamentos.filter(l=>l.tipo==='receita'&&l.cat==='Aluguel');
+  const doMes=alugueis.filter(l=>ym(l.venc)===mes);
+  const prev=doMes.reduce((s,l)=>s+num(l.valor),0);
+  const receb=S.lancamentos.filter(l=>l.tipo==='receita'&&l.pago&&ym(l.dataPag)===mes).reduce((s,l)=>s+num(l.valorPago??l.valor),0);
+  const pagos=S.lancamentos.filter(l=>l.tipo==='despesa'&&l.pago&&ym(l.dataPag)===mes).reduce((s,l)=>s+num(l.valorPago??l.valor),0);
+  const atras=S.lancamentos.filter(l=>l.tipo==='receita'&&!l.pago&&l.venc<t).sort((a,b)=>a.venc<b.venc?-1:1);
+  const vAtr=atras.reduce((s,l)=>s+num(l.valor),0);
+  const repPend=S.lancamentos.filter(l=>l.tipo==='despesa'&&l.cat==='Repasse ao proprietário'&&!l.pago);
+  const prox=S.lancamentos.filter(l=>!l.pago&&l.venc>=t&&l.venc<=addD(t,10)).sort((a,b)=>a.venc<b.venc?-1:1);
+  const ativos=S.contratos.filter(c=>c.status==='ativo');
+  const venc=ativos.filter(c=>{const f=fimContrato(c);return f<=addD(t,60)}).sort((a,b)=>fimContrato(a)<fimContrato(b)?-1:1);
+  const reaj=ativos.filter(c=>{const r=proxReajuste(c);return r&&r<=addD(t,30)});
+  if(!S.clientes.length&&!S.imoveis.length&&!S.contratos.length)return `<div class="empty"><h3 style="margin-bottom:8px">Comece pelo cadastro</h3><p>Cadastre proprietários e inquilinos, depois os imóveis e, por fim, os contratos. As cobranças de aluguel são geradas a partir do contrato.</p><div class="acts" style="justify-content:center"><button class="p" data-a="novo-cli">Cadastrar cliente</button><button data-a="exemplo">Carregar dados de exemplo</button></div><p class="sub">Os dados de exemplo ficam marcados e podem ser apagados depois, em Relatórios.</p></div>`;
+  // 6 meses
+  const meses=[];for(let i=5;i>=0;i--){const m=ym(addM(mes+'-01',-i));meses.push(m)}
+  const fl=meses.map(m=>{const e=S.lancamentos.filter(l=>l.pago&&l.tipo==='receita'&&ym(l.dataPag)===m).reduce((s,l)=>s+num(l.valorPago??l.valor),0);const s=S.lancamentos.filter(l=>l.pago&&l.tipo==='despesa'&&ym(l.dataPag)===m).reduce((s,l)=>s+num(l.valorPago??l.valor),0);return {m,e,s}});
+  const mx=Math.max(1,...fl.map(x=>Math.max(x.e,x.s)));
+  return `<div class="kpis">
+<div class="kpi"><span>Ocupação</span><b>${total?Math.round(alug/total*100):0}%</b><span>${alug} alugados de ${total} imóveis</span></div>
+<div class="kpi ok"><span>Recebido em ${mesNome(mes)}</span><b>${R(receb)}</b><span>de ${R(prev)} em aluguéis previstos</span></div>
+<div class="kpi bad"><span>Em atraso</span><b>${R(vAtr)}</b><span>${atras.length} cobrança${atras.length===1?'':'s'} vencida${atras.length===1?'':'s'}</span></div>
+<div class="kpi"><span>Pago em ${mesNome(mes)}</span><b>${R(pagos)}</b><span>${repPend.length} repasse${repPend.length===1?'':'s'} pendente${repPend.length===1?'':'s'} (${R(repPend.reduce((s,l)=>s+num(l.valor),0))})</span></div>
+</div>
+<div class="grid2">
+<div class="panel"><h3>Cobranças vencidas <span class="tag bad">${atras.length}</span></h3>${tabLanc(atras.slice(0,8),true)}${atras.length>8?`<p class="sub">E mais ${atras.length-8}. Veja em Relatórios › Inadimplência.</p>`:''}</div>
+<div class="panel"><h3>Vencem nos próximos 10 dias <span class="tag">${prox.length}</span></h3>${tabLanc(prox.slice(0,8),true)}</div>
+<div class="panel"><h3>Entradas e saídas, últimos 6 meses</h3><div class="legend"><span><i style="background:light-dark(#0b2a55,#7f9cd6)"></i>Recebido</span><span><i style="background:var(--gold)"></i>Pago</span></div><div class="chart">${fl.map(x=>`<div class="row"><span>${mesNome(x.m)}</span><div class="bars"><i class="e" style="width:${x.e/mx*100}%" title="${R(x.e)}"></i><i class="s" style="width:${x.s/mx*100}%" title="${R(x.s)}"></i></div></div>`).join('')}</div></div>
+<div class="panel"><h3>CRM: hoje e próximos dias <button class="s" data-a="crmv" data-v="geral">Abrir CRM</button></h3>${(()=>{const l=[...tarefasAbertas().filter(x=>x.data<=addD(t,7))].slice(0,6),at=S.leads.filter(x=>ATIVAS.includes(x.etapa||'novo'));return `<p class="sub">${at.length} interessado(s) em negociação · ${tarefasAbertas().filter(x=>x.data<t).length} tarefa(s) atrasada(s)</p>`+(l.length?`<table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>O quê</th><th></th></tr></thead><tbody>${l.map(itemAgenda).join('')}</tbody></table>`:'<p class="sub">Nenhuma tarefa para os próximos 7 dias.</p>')})()}</div>
+<div class="panel"><h3>Contratos: vencimento e reajuste${reaj.some(c=>acum(c.indice,proxReajuste(c)))?'<button class="s p" data-a="reaj-todos">Aplicar reajustes</button>':''}</h3>${venc.length+reaj.length?`<table class="stack"><thead><tr><th>Contrato</th><th>Evento</th><th>Data</th><th></th></tr></thead><tbody>${venc.map(c=>`<tr><td>${esc(imoLabel(by('imoveis',c.imovelId)))}<div class="sub">${esc(nomeCli(c.inquilinoId))}</div></td><td><span class="tag ${fimContrato(c)<t?'bad':'warn'}">Fim do contrato</span></td><td>${fd(fimContrato(c))}</td><td class="acts"><button class="s" data-a="renovar" data-id="${esc(c.id)}">Renovar</button></td></tr>`).join('')}${reaj.map(c=>`<tr><td>${esc(imoLabel(by('imoveis',c.imovelId)))}<div class="sub">${esc(nomeCli(c.inquilinoId))}</div></td><td><span class="tag acc">Reajuste ${esc(c.indice)}</span>${(()=>{const a=acum(c.indice,proxReajuste(c));return a?`<div class="sub">${fmtPct(a.pct)} → ${R(num(c.aluguel)*(1+a.pct/100))}</div>`:'<div class="sub">índice ainda não disponível</div>'})()}</td><td>${fd(proxReajuste(c))}</td><td class="acts"><button class="s" data-a="reajuste" data-id="${esc(c.id)}">Aplicar</button></td></tr>`).join('')}</tbody></table>`:'<p class="sub">Nenhum contrato vence ou reajusta nos próximos 60 dias.</p>'}</div>
+</div>`};
+
+function tabLanc(list,compact){
+  if(!list.length)return '<p class="sub">Nada por aqui.</p>';
+  const t=today();
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Vencimento</th><th>Descrição</th>${compact?'':'<th>Categoria</th>'}<th class="n">Valor</th><th>Situação</th><th></th></tr></thead><tbody>${list.map(l=>{const atr=!l.pago&&l.venc<t?diff(l.venc,t):0;return `<tr><td>${fd(l.venc)}${atr?`<div class="sub" style="color:var(--bad)">${atr} dia${atr>1?'s':''}</div>`:''}</td><td>${esc(l.desc)}<div class="sub">${esc(l.clienteId?nomeCli(l.clienteId):'')}</div></td>${compact?'':`<td>${esc(l.cat)}<div class="sub">${l.tipo==='receita'?'Receita':'Despesa'}</div></td>`}<td class="n" style="color:${l.tipo==='receita'?'var(--ok)':'var(--bad)'}">${l.tipo==='despesa'?'−':''}${R(l.pago?(l.valorPago??l.valor):l.valor)}</td><td>${tagL(l)}${l.pago?`<div class="sub">${fd(l.dataPag)}</div>`:''}</td><td class="acts">${l.pago?(l.cat==='Aluguel'?`<button class="s" data-a="recibo" data-id="${esc(l.id)}">Recibo</button>`:'')+`<button class="s" data-a="estornar" data-id="${esc(l.id)}">Estornar</button>`:(l.tipo==='receita'?`<button class="s" data-a="fatura" data-id="${esc(l.id)}">Fatura PIX</button>`:'')+`<button class="s p" data-a="baixa" data-id="${esc(l.id)}">${l.tipo==='receita'?'Receber':'Pagar'}</button>`}${compact?'':`<button class="s" data-a="ed-lanc" data-id="${esc(l.id)}">Editar</button>`}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+/* Clientes */
+SHELL.clientes=()=>`<div class="bar"><h2>Clientes</h2><div class="f"><label>Buscar<input id="q" type="search" placeholder="Nome, CPF, telefone"></label><label>Tipo<select id="ft"><option value="">Todos</option>${Object.entries(TIPOS_CLI).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><button class="p" data-a="novo-cli">Novo cliente</button></div></div><div id="vb"></div>`;
+BODY.clientes=()=>{
+  const q=($('#q')?.value||'').toLowerCase(),ft=$('#ft')?.value||'';
+  const l=S.clientes.filter(c=>(!ft||c.tipo===ft)&&(!q||[c.nome,c.doc,c.tel,c.email].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
+  if(!S.clientes.length)return '<div class="empty">Nenhum cliente cadastrado. Use “Novo cliente” para cadastrar proprietários, inquilinos e fiadores.</div>';
+  return `<p class="sub">${l.length} de ${S.clientes.length} clientes</p><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Tipo</th><th>CPF/CNPJ</th><th>Contato</th><th>Vínculos</th><th></th></tr></thead><tbody>${l.map(c=>{
+    const im=S.imoveis.filter(i=>i.proprietarioId===c.id).length,ct=S.contratos.filter(x=>x.status==='ativo'&&(x.inquilinoId===c.id||x.fiadorId===c.id)).length;
+    const deb=S.lancamentos.filter(x=>x.tipo==='receita'&&!x.pago&&x.venc<today()&&x.clienteId===c.id).length;
+    return `<tr><td><b>${esc(c.nome)}</b>${c.exemplo?' <span class="tag">exemplo</span>':''}</td><td><span class="tag ${c.tipo==='proprietario'?'acc':''}">${esc(TIPOS_CLI[c.tipo]||c.tipo)}</span></td><td>${esc(c.doc)}</td><td>${esc(c.tel)}<div class="sub">${esc(c.email)}</div></td><td>${im?im+' imóve'+(im>1?'is':'l'):''}${ct?(im?', ':'')+ct+' contrato'+(ct>1?'s':''):''}${deb?`<div><span class="tag bad">${deb} em atraso</span></div>`:''}</td><td class="acts"><button class="s" data-a="ed-cli" data-id="${esc(c.id)}">Editar</button><button class="s d" data-a="del-cli" data-id="${esc(c.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table></div>`};
+
+/* Imóveis */
+SHELL.imoveis=()=>`<div class="bar"><h2>Imóveis</h2><div class="f"><label>Buscar<input id="q" type="search" placeholder="Código, endereço, bairro"></label><label>Situação<select id="fs"><option value="">Todas</option><option value="alugado">Alugado</option><option value="disponivel">Disponível</option><option value="manutencao">Em manutenção</option></select></label><button class="p" data-a="novo-imo">Novo imóvel</button></div></div><div id="vb"></div>`;
+const sitImo=i=>contratoAtivo(i.id)?'alugado':(i.situacao||'disponivel');
+BODY.imoveis=()=>{
+  const q=($('#q')?.value||'').toLowerCase(),fs=$('#fs')?.value||'';
+  if(!S.imoveis.length)return '<div class="empty">Nenhum imóvel cadastrado. Cadastre antes o proprietário em Clientes.</div>';
+  const l=S.imoveis.filter(i=>(!fs||sitImo(i)===fs)&&(!q||[i.codigo,i.endereco,i.bairro,i.cidade,nomeCli(i.proprietarioId)].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.codigo||a.endereco).localeCompare(String(b.codigo||b.endereco),'pt-BR',{numeric:true}));
+  return `<p class="sub">${l.length} de ${S.imoveis.length} imóveis</p><div class="scroll"><table class="stack"><thead><tr><th>Imóvel</th><th>Proprietário</th><th class="n">Aluguel</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(i=>{const c=contratoAtivo(i.id),s=sitImo(i);return `<tr><td><b>${esc(i.codigo)}</b> ${esc(i.tipo)}${i.exemplo?' <span class="tag">exemplo</span>':''}<div>${esc(i.endereco)}</div><div class="sub">${esc([i.bairro,i.cidade,i.uf].filter(Boolean).join(' · '))}${i.quartos?' · '+esc(i.quartos)+' quarto(s)':''}${i.area?' · '+esc(i.area)+' m²':''}</div></td><td>${esc(nomeCli(i.proprietarioId))}</td><td class="n">${R(c?c.aluguel:i.aluguel)}<div class="sub">${i.condominio?'Cond. '+R(i.condominio):''}</div></td><td><span class="tag ${s==='alugado'?'ok':s==='manutencao'?'warn':'acc'}">${s==='alugado'?'Alugado':s==='manutencao'?'Manutenção':'Disponível'}</span>${c?`<div class="sub">${esc(nomeCli(c.inquilinoId))}</div>`:''}</td><td class="acts">${c?'':`<button class="s p" data-a="novo-contrato" data-im="${esc(i.id)}">Alugar</button>`}<button class="s" data-a="ed-imo" data-id="${esc(i.id)}">Editar</button><button class="s d" data-a="del-imo" data-id="${esc(i.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table></div>`};
+
+/* Contratos */
+SHELL.contratos=()=>`<div class="bar"><h2>Contratos</h2><div class="f"><label>Buscar<input id="q" type="search" placeholder="Imóvel ou inquilino"></label><label>Situação<select id="fs"><option value="ativo">Ativos</option><option value="encerrado">Encerrados</option><option value="">Todos</option></select></label><button data-a="importar">Importar PDF</button><button class="p" data-a="novo-contrato">Novo contrato</button></div></div><div id="vb"></div>`;
+BODY.contratos=()=>{
+  const q=($('#q')?.value||'').toLowerCase(),fs=$('#fs')?.value??'ativo',t=today();
+  if(!S.contratos.length)return '<div class="empty">Nenhum contrato. Cadastre imóvel e inquilino, depois crie o contrato e gere as cobranças.</div>';
+  const l=S.contratos.filter(c=>(!fs||c.status===fs)&&(!q||[imoLabel(by('imoveis',c.imovelId)),nomeCli(c.inquilinoId)].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.inicio<b.inicio?1:-1);
+  return `<p class="sub">${l.length} contrato(s)</p><div class="scroll"><table class="stack"><thead><tr><th>Imóvel / inquilino</th><th>Vigência</th><th class="n">Aluguel</th><th>Cobranças</th><th></th></tr></thead><tbody>${l.map(c=>{
+    const ls=S.lancamentos.filter(x=>x.contratoId===c.id&&x.cat==='Aluguel'),ab=ls.filter(x=>!x.pago),at=ab.filter(x=>x.venc<t);const f=fimContrato(c),r=proxReajuste(c);
+    return `<tr><td><b>${esc(imoLabel(by('imoveis',c.imovelId)))}</b>${c.exemplo?' <span class="tag">exemplo</span>':''}${c.pdfId?` <a class="tag acc" href="/_blob/${encodeURIComponent(c.pdfId)}" target="_blank" rel="noopener">PDF</a>`:''}<div>${esc(nomeCli(c.inquilinoId))}</div><div class="sub">Garantia: ${esc(c.garantia)}${c.fiadorId?' ('+esc(nomeCli(c.fiadorId))+')':''} · Proprietário: ${esc(nomeCli(by('imoveis',c.imovelId)?.proprietarioId))}</div></td><td>${fd(c.inicio)} a ${fd(f)}<div class="sub">${c.status==='ativo'?(f<t?'<span class="tag bad">Vencido</span>':r?'Reajuste '+esc(c.indice)+' em '+fd(r)+((a=>a?' ('+fmtPct(a.pct)+')':'')(acum(c.indice,r))):'Valor fixo'):'Encerrado em '+fd(c.encerradoEm)}</div></td><td class="n">${R(c.aluguel)}<div class="sub">Vence dia ${esc(c.diaVenc)} · Adm. ${esc(c.taxaAdm)}%</div></td><td>${ls.length} gerada(s)<div class="sub">${ab.length} em aberto${at.length?` · <span style="color:var(--bad)">${at.length} atrasada(s)</span>`:''}</div></td><td class="acts">${c.status==='ativo'?`<button class="s p" data-a="gerar" data-id="${esc(c.id)}">Gerar cobranças</button><button class="s" data-a="reajuste" data-id="${esc(c.id)}">Reajustar</button><button class="s" data-a="renovar" data-id="${esc(c.id)}">Renovar</button><button class="s" data-a="ed-contrato" data-id="${esc(c.id)}">Editar</button><button class="s d" data-a="encerrar" data-id="${esc(c.id)}">Encerrar</button>`:`<button class="s" data-a="ed-contrato" data-id="${esc(c.id)}">Ver</button><button class="s d" data-a="del-contrato" data-id="${esc(c.id)}">Excluir</button>`}</td></tr>`}).join('')}</tbody></table></div>`};
+
+/* Financeiro */
+SHELL.financeiro=()=>{const t=today();return `<div class="bar"><h2>Financeiro</h2><div class="f"><button class="p" data-a="novo-lanc" data-t="receita">Novo recebimento</button><button data-a="novo-lanc" data-t="despesa">Novo pagamento</button></div></div>
+<div class="bar"><div class="f"><label>Vencimento de<input id="d1" type="date" value="${ym(t)}-01"></label><label>até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Tipo<select id="ft"><option value="">Receitas e despesas</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select></label><label>Situação<select id="fs"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasado">Atrasadas</option><option value="pago">Pagas</option></select></label><label>Buscar<input id="q" type="search" placeholder="Descrição ou cliente"></label></div></div><div id="vb"></div>`};
+BODY.financeiro=()=>{
+  const d1=$('#d1')?.value||'0000',d2=$('#d2')?.value||'9999',ft=$('#ft')?.value,fs=$('#fs')?.value,q=($('#q')?.value||'').toLowerCase();
+  const l=S.lancamentos.filter(x=>x.venc>=d1&&x.venc<=d2&&(!ft||x.tipo===ft)&&(!fs||(fs==='aberto'?!x.pago:statusL(x)===fs))&&(!q||[x.desc,nomeCli(x.clienteId),x.cat].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:0);
+  const sum=(f)=>l.filter(f).reduce((s,x)=>s+num(x.pago?(x.valorPago??x.valor):x.valor),0);
+  const ra=sum(x=>x.tipo==='receita'&&!x.pago),rp=sum(x=>x.tipo==='receita'&&x.pago),da=sum(x=>x.tipo==='despesa'&&!x.pago),dp=sum(x=>x.tipo==='despesa'&&x.pago);
+  return `<div class="kpis"><div class="kpi ok"><span>Recebido</span><b>${R(rp)}</b><span>a receber ${R(ra)}</span></div><div class="kpi bad"><span>Pago</span><b>${R(dp)}</b><span>a pagar ${R(da)}</span></div><div class="kpi"><span>Saldo realizado</span><b>${R(rp-dp)}</b><span>previsto ${R(rp+ra-dp-da)}</span></div></div>${l.length?tabLanc(l,false):'<div class="empty">Nenhum lançamento no filtro. Gere cobranças em Contratos ou lance manualmente.</div>'}`};
+
+/* Relatórios */
+const REL={receb:'Recebimentos',pagto:'Pagamentos',fluxo:'Fluxo de caixa',inad:'Inadimplência',prop:'Prestação de contas',adm:'Resultado da imobiliária',ctr:'Contratos'};
+let rel='receb',relData=null;
+SHELL.relatorios=()=>{const t=today();return `<div class="bar"><h2>Relatórios</h2><div class="f"><button data-a="csv">Exportar CSV</button><button data-a="copiar">Copiar tabela</button></div></div>
+<div class="seg" role="group" aria-label="Relatório">${Object.entries(REL).map(([k,v])=>`<button data-a="rel" data-r="${k}" aria-pressed="${k===rel}">${v}</button>`).join('')}</div>
+<div class="bar"><div class="f"><label>De<input id="d1" type="date" value="${ym(t)}-01"></label><label>Até<input id="d2" type="date" value="${addD(addM(ym(t)+'-01',1),-1)}"></label><label>Proprietário<select id="fp"></select></label></div></div><div id="vb"></div>
+<details style="margin-top:40px"><summary class="sub" style="cursor:pointer">Manutenção dos dados</summary><div class="acts" style="justify-content:flex-start;margin-top:10px"><button data-a="exemplo">Carregar dados de exemplo</button><button class="d" data-a="limpar-exemplo">Apagar dados de exemplo</button><button data-a="backup">Baixar cópia de segurança (JSON)</button></div></details>`};
+const props=()=>S.clientes.filter(c=>c.tipo==='proprietario').sort((a,b)=>a.nome.localeCompare(b.nome));
+function relTable(head,rows,foot,num_){relData={head,rows};
+  if(!rows.length)return '<div class="empty">Nada encontrado no período.</div>';
+  const n=new Set(num_||[]);
+  return `<div class="scroll"><table class="stack"><thead><tr>${head.map((h,i)=>`<th class="${n.has(i)?'n':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${n.has(i)?'n':''}">${n.has(i)?R(c):esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td class="${n.has(i)?'n':''}">${typeof c==='number'?R(c):esc(c)}</td>`).join('')}</tr></tfoot>`:''}</table></div>`}
+BODY.relatorios=()=>{
+  const fp=$('#fp');if(fp&&document.activeElement!==fp){const v=fp.value;fp.innerHTML=`<option value="">Todos</option>`+props().map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');fp.value=v}
+  const d1=$('#d1')?.value||'0000',d2=$('#d2')?.value||'9999',p=fp?.value||'',t=today();
+  const propDe=l=>{if(l.contratoId){const c=by('contratos',l.contratoId);return by('imoveis',c?.imovelId)?.proprietarioId}if(l.imovelId)return by('imoveis',l.imovelId)?.proprietarioId;return l.cat==='Repasse ao proprietário'?l.clienteId:''};
+  const okP=l=>!p||propDe(l)===p;
+  const pagosP=tp=>S.lancamentos.filter(l=>l.tipo===tp&&l.pago&&l.dataPag>=d1&&l.dataPag<=d2&&okP(l)).sort((a,b)=>a.dataPag<b.dataPag?-1:1);
+  const vp=l=>num(l.valorPago??l.valor);
+  const intro=t=>`<p class="sub">${t}</p>`;
+  if(rel==='receb'||rel==='pagto'){const l=pagosP(rel==='receb'?'receita':'despesa');const tot=l.reduce((s,x)=>s+vp(x),0);
+    return intro(`${rel==='receb'?'Valores recebidos':'Valores pagos'} entre ${fd(d1)} e ${fd(d2)}, pela data do pagamento.`)+`<div class="kpis"><div class="kpi ${rel==='receb'?'ok':'bad'}"><span>Total</span><b>${R(tot)}</b><span>${l.length} lançamento(s)</span></div>${Object.entries(l.reduce((a,x)=>(a[x.cat]=(a[x.cat]||0)+vp(x),a),{})).map(([k,v])=>`<div class="kpi"><span>${esc(k)}</span><b>${R(v)}</b></div>`).join('')}</div>`+relTable(['Data','Descrição','Cliente','Categoria','Forma','Original','Pago'],l.map(x=>[fd(x.dataPag),x.desc,nomeCli(x.clienteId),x.cat,x.forma||'',num(x.valor),vp(x)]),['Total','','','','',l.reduce((s,x)=>s+num(x.valor),0),tot],[5,6])}
+  if(rel==='fluxo'){const ms=[];let m=ym(d1);while(m<=ym(d2)&&ms.length<60){ms.push(m);m=ym(addM(m+'-01',1))}
+    let ac=0;const rows=ms.map(m=>{const e=S.lancamentos.filter(l=>l.pago&&l.tipo==='receita'&&!direto(l)&&ym(l.dataPag)===m&&okP(l)).reduce((s,l)=>s+vp(l),0),s=S.lancamentos.filter(l=>l.pago&&l.tipo==='despesa'&&ym(l.dataPag)===m&&okP(l)).reduce((s,l)=>s+vp(l),0),pe=S.lancamentos.filter(l=>!l.pago&&l.tipo==='receita'&&ym(l.venc)===m&&okP(l)).reduce((s,l)=>s+num(l.valor),0),ps=S.lancamentos.filter(l=>!l.pago&&l.tipo==='despesa'&&ym(l.venc)===m&&okP(l)).reduce((s,l)=>s+num(l.valor),0);ac+=e-s;return [mesNome(m),e,s,e-s,ac,pe,ps]});
+    return intro('Entradas e saídas no caixa da imobiliária por mês (aluguéis pagos direto ao proprietário ficam de fora), com saldo acumulado, e o que ainda está em aberto em cada mês.')+relTable(['Mês','Entradas','Saídas','Saldo do mês','Acumulado','A receber','A pagar'],rows,['Total',rows.reduce((s,r)=>s+r[1],0),rows.reduce((s,r)=>s+r[2],0),rows.reduce((s,r)=>s+r[3],0),ac,rows.reduce((s,r)=>s+r[5],0),rows.reduce((s,r)=>s+r[6],0)],[1,2,3,4,5,6])}
+  if(rel==='inad'){const l=S.lancamentos.filter(x=>x.tipo==='receita'&&!x.pago&&x.venc<t&&okP(x)).sort((a,b)=>a.venc<b.venc?-1:1);
+    const rows=l.map(x=>{const c=by('contratos',x.contratoId),d=diff(x.venc,t),e=encargos(x,c,t);return [nomeCli(x.clienteId),x.desc,fd(x.venc),d+' dias',num(x.valor),e.multa+e.juros,e.total]});
+    const tot=rows.reduce((s,r)=>s+r[6],0);
+    return intro('Cobranças vencidas e não pagas até hoje, com multa e juros calculados pelas regras de cada contrato. Não depende do período.')+`<div class="kpis"><div class="kpi bad"><span>Total devido atualizado</span><b>${R(tot)}</b><span>${l.length} cobrança(s), ${new Set(l.map(x=>x.clienteId)).size} devedor(es)</span></div><div class="kpi"><span>Até 30 dias</span><b>${R(l.filter(x=>diff(x.venc,t)<=30).reduce((s,x)=>s+num(x.valor),0))}</b></div><div class="kpi"><span>31 a 90 dias</span><b>${R(l.filter(x=>{const d=diff(x.venc,t);return d>30&&d<=90}).reduce((s,x)=>s+num(x.valor),0))}</b></div><div class="kpi"><span>Mais de 90 dias</span><b>${R(l.filter(x=>diff(x.venc,t)>90).reduce((s,x)=>s+num(x.valor),0))}</b></div></div>`+relTable(['Devedor','Cobrança','Vencimento','Atraso','Valor','Multa + juros','Total'],rows,['Total','','','',rows.reduce((s,r)=>s+r[4],0),rows.reduce((s,r)=>s+r[5],0),tot],[4,5,6])}
+  if(rel==='prop'){
+    if(!p)return intro('Escolha um proprietário acima para ver a prestação de contas do período: aluguéis recebidos, taxa de administração, despesas descontadas e repasses.')+relTable(['Proprietário','Imóveis','Aluguéis recebidos','Taxa de adm.','Repassado','A repassar'],props().map(o=>{const x=extrato(o.id,d1,d2);return [o.nome,String(S.imoveis.filter(i=>i.proprietarioId===o.id).length),x.receb,x.taxa,x.repassado,x.pendente]}),null,[2,3,4,5]);
+    const x=extrato(p,d1,d2),o=by('clientes',p);
+    return intro(`Prestação de contas de ${esc(o?.nome)} entre ${fd(d1)} e ${fd(d2)}.`)+`<div class="kpis"><div class="kpi ok"><span>Aluguéis recebidos</span><b>${R(x.receb)}</b></div><div class="kpi"><span>Taxa de administração</span><b>${R(x.taxa)}</b></div><div class="kpi"><span>Despesas do imóvel</span><b>${R(x.desp)}</b></div><div class="kpi"><span>Repassado</span><b>${R(x.repassado)}</b><span>a repassar ${R(x.pendente)}</span></div></div>`+relTable(['Data','Lançamento','Imóvel','Crédito','Débito'],x.linhas,['Saldo','','',x.linhas.reduce((s,r)=>s+r[3],0)-x.linhas.reduce((s,r)=>s+r[4],0),''],[3,4])+`<div class="acts" style="margin-top:12px"><button data-a="extrato-txt" data-id="${esc(p)}">Ver extrato para enviar</button></div>`}
+  if(rel==='adm'){const al=S.lancamentos.filter(l=>l.tipo==='receita'&&l.cat==='Aluguel'&&l.pago&&l.dataPag>=d1&&l.dataPag<=d2&&okP(l));
+    const taxa=al.filter(l=>!direto(l)).reduce((s,l)=>s+taxaDe(l),0);
+    const outrasR=S.lancamentos.filter(l=>l.tipo==='receita'&&l.cat!=='Aluguel'&&l.pago&&l.dataPag>=d1&&l.dataPag<=d2&&okP(l));
+    const desp=S.lancamentos.filter(l=>l.tipo==='despesa'&&l.pago&&l.dataPag>=d1&&l.dataPag<=d2&&!['Repasse ao proprietário'].includes(l.cat)&&!l.imovelId&&!l.contratoId&&okP(l));
+    const multas=al.filter(l=>!direto(l)).reduce((s,l)=>s+Math.max(0,vp(l)-num(l.valor)),0);
+    const tr=taxa+outrasR.reduce((s,l)=>s+vp(l),0)+multas,td=desp.reduce((s,l)=>s+vp(l),0);
+    return intro('Receita própria da imobiliária no período: taxas de administração sobre aluguéis recebidos, multas e juros cobrados e outras receitas, menos as despesas que não são de imóveis (despesas lançadas com imóvel são descontadas do proprietário).')+`<div class="kpis"><div class="kpi ok"><span>Receita própria</span><b>${R(tr)}</b></div><div class="kpi bad"><span>Despesas da imobiliária</span><b>${R(td)}</b></div><div class="kpi"><span>Resultado</span><b>${R(tr-td)}</b></div></div>`+relTable(['Item','Valor'],[['Taxas de administração ('+al.filter(l=>!direto(l)).length+' aluguéis)',taxa],['Multas e juros recebidos',multas],...Object.entries(outrasR.reduce((a,x)=>(a[x.cat]=(a[x.cat]||0)+vp(x),a),{})).map(([k,v])=>[k,v]),...Object.entries(desp.reduce((a,x)=>(a[x.cat]=(a[x.cat]||0)+vp(x),a),{})).map(([k,v])=>[k+' (despesa)',-v])],['Resultado',tr-td],[1])}
+  if(rel==='ctr'){const l=S.contratos.filter(c=>c.status==='ativo'&&(!p||by('imoveis',c.imovelId)?.proprietarioId===p)).sort((a,b)=>fimContrato(a)<fimContrato(b)?-1:1);
+    return intro('Todos os contratos ativos, ordenados pela data de término.')+relTable(['Imóvel','Inquilino','Proprietário','Início','Término','Próx. reajuste','Índice','Aluguel'],l.map(c=>[imoLabel(by('imoveis',c.imovelId)),nomeCli(c.inquilinoId),nomeCli(by('imoveis',c.imovelId)?.proprietarioId),fd(c.inicio),fd(fimContrato(c)),fd(proxReajuste(c)),c.indice,num(c.aluguel)]),['Total','','','','','','',l.reduce((s,c)=>s+num(c.aluguel),0)],[7])}
+  return ''};
+
+const PIXD=[['imobiliaria','Chave PIX da imobiliária (cadastro da empresa)'],['proprietario','PIX do proprietário (inquilino paga direto ao dono)'],['outra','Outra chave da imobiliária (informar abaixo)']];
+const direto=l=>(l.recebidoPor||by('contratos',l.contratoId)?.pixDestino)==='proprietario'&&l.cat==='Aluguel';
+function pixDe(c){const e=cfg(),d=c?.pixDestino||'imobiliaria';if(d==='imobiliaria'||!c?.pixChave&&d!=='proprietario')return {chave:e.pix,nome:e.favorecido||e.nome,cidade:e.cidade,quem:'imobiliária'};
+  const pr=by('clientes',by('imoveis',c.imovelId)?.proprietarioId);return {chave:c.pixChave||(d==='proprietario'?pr?.pix:''),nome:c.pixNome||(d==='proprietario'?pr?.nome:e.nome),cidade:c.pixCidade||e.cidade,quem:d==='proprietario'?'proprietário':'imobiliária'}}
+const pixCampos=(d,px='')=>`${sel(px+'pixDestino','Recebimento do aluguel por PIX',PIXD,d.pixDestino||'imobiliaria','w')}${inp(px+'pixChave','Chave PIX deste contrato',d.pixChave)}${inp(px+'pixNome','Nome do recebedor',d.pixNome)}${inp(px+'pixCidade','Cidade do recebedor',d.pixCidade)}<p class="sub w" style="margin:0">Deixe a chave em branco para usar a da imobiliária ou, se escolher o proprietário, a chave PIX do cadastro dele. Quando o inquilino paga direto ao proprietário, o sistema não gera repasse e lança a taxa de administração a receber do proprietário.</p>`;
+function taxaDe(l){const c=by('contratos',l.contratoId);return r2(num(l.valor)*num(c?.taxaAdm??0)/100)}
+function encargos(l,c,data){const d=Math.max(0,diff(l.venc,data)),v=num(l.valor);if(!d||l.tipo!=='receita')return {dias:0,multa:0,juros:0,total:v};const multa=r2(v*num(c?.multa??10)/100),juros=r2(v*num(c?.juros??1)/100/30*d);return {dias:d,multa,juros,total:r2(v+multa+juros)}}
+function extrato(pid,d1,d2){
+  const ims=new Set(S.imoveis.filter(i=>i.proprietarioId===pid).map(i=>i.id));
+  const cts=new Set(S.contratos.filter(c=>ims.has(c.imovelId)).map(c=>c.id));
+  const linhas=[];let receb=0,taxa=0,desp=0,repassado=0;
+  for(const l of S.lancamentos){
+    const imo=l.imovelId||by('contratos',l.contratoId)?.imovelId;
+    if(l.cat==='Aluguel'&&l.pago&&cts.has(l.contratoId)&&l.dataPag>=d1&&l.dataPag<=d2){const tx=taxaDe(l);receb+=num(l.valor);taxa+=tx;linhas.push([l.dataPag,'Aluguel '+(l.comp?mesNome(l.comp):''),imoLabel(by('imoveis',imo)),num(l.valor),0]);linhas.push([l.dataPag,'Taxa de administração',imoLabel(by('imoveis',imo)),0,tx]);if(direto(l)){repassado+=num(l.valor)-tx;linhas.push([l.dataPag,'Recebido direto pelo proprietário (líquido da taxa)',imoLabel(by('imoveis',imo)),0,num(l.valor)-tx])}}
+    else if(l.tipo==='despesa'&&l.cat!=='Repasse ao proprietário'&&l.pago&&imo&&ims.has(imo)&&l.dataPag>=d1&&l.dataPag<=d2){desp+=num(l.valorPago??l.valor);linhas.push([l.dataPag,l.cat+': '+l.desc,imoLabel(by('imoveis',imo)),0,num(l.valorPago??l.valor)])}
+    else if(l.cat==='Repasse ao proprietário'&&l.clienteId===pid&&l.pago&&l.dataPag>=d1&&l.dataPag<=d2){repassado+=num(l.valorPago??l.valor);linhas.push([l.dataPag,'Repasse efetuado',imoLabel(by('imoveis',imo)),0,num(l.valorPago??l.valor)])}
+  }
+  const pendente=S.lancamentos.filter(l=>l.cat==='Repasse ao proprietário'&&l.clienteId===pid&&!l.pago).reduce((s,l)=>s+num(l.valor),0);
+  linhas.sort((a,b)=>a[0]<b[0]?-1:1);linhas.forEach(r=>r[0]=fd(r[0]));
+  return {receb,taxa,desp,repassado,pendente,linhas};
+}
+
+/* ---------- formulários ---------- */
+const dlg=$('#dlg'),frm=$('#frm');let onSubmit=null;
+function open(title,html,submit,okLabel='Salvar'){frm.innerHTML=`<h3>${esc(title)}</h3>${html}<div class="dfoot"><button type="button" data-a="fechar">${submit?'Cancelar':'Fechar'}</button>${submit?`<button class="p" value="ok">${esc(okLabel)}</button>`:''}</div>`;onSubmit=submit;dlg.showModal();const f=frm.querySelector('input:not([type=hidden]),select,textarea');f&&f.focus()}
+function close(){dlg.close();onSubmit=null}
+frm.addEventListener('submit',async e=>{e.preventDefault();if(!onSubmit)return close();const fd_=Object.fromEntries(new FormData(frm));frm.querySelectorAll('input[type=checkbox]').forEach(c=>fd_[c.name]=c.checked);const r=await onSubmit(fd_);if(r!==false)close()});
+const inp=(n,l,v,t='text',x='')=>`<label${x.includes('w')?' class="w"':''}>${l}<input name="${n}" type="${t}" value="${esc(v??'')}" ${x.includes('r')?'required':''} ${t==='number'?'step="0.01"':''}></label>`;
+const sel=(n,l,opts,v,x='')=>`<label${x.includes('w')?' class="w"':''}>${l}<select name="${n}" ${x.includes('r')?'required':''}>${opts.map(o=>{const [k,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${String(k)===String(v??'')?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
+const txt=(n,l,v)=>`<label class="w">${l}<textarea name="${n}" rows="2">${esc(v??'')}</textarea></label>`;
+const cliOpts=tipo=>[['','— selecione —'],...S.clientes.filter(c=>!tipo||c.tipo===tipo).sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>[c.id,c.nome])];
+
+function formCli(c={tipo:'inquilino'}){open(c.id?'Editar cliente':'Novo cliente',`<div class="fg">${inp('nome','Nome completo / razão social',c.nome,'text','rw')}${sel('tipo','Tipo',Object.entries(TIPOS_CLI),c.tipo)}${inp('doc','CPF / CNPJ',c.doc)}${inp('rg','RG / IE',c.rg)}${inp('nasc','Nascimento',c.nasc,'date')}${inp('tel','Telefone / WhatsApp',c.tel)}${inp('email','E-mail',c.email,'email')}${inp('profissao','Profissão',c.profissao)}${inp('renda','Renda mensal (R$)',c.renda,'number')}${inp('endereco','Endereço',c.endereco,'text','w')}${inp('pix','Chave PIX / dados bancários (repasse)',c.pix,'text','w')}${txt('obs','Observações',c.obs)}</div>`,async f=>{await safe(()=>save('clientes',{...c,...f,renda:num(f.renda)}),'Cliente salvo')})}
+function formImo(i={situacao:'disponivel',tipo:'Apartamento'}){
+  if(!S.clientes.some(c=>c.tipo==='proprietario')){toast('Cadastre antes um cliente do tipo Proprietário');return formCli({tipo:'proprietario'})}
+  open(i.id?'Editar imóvel':'Novo imóvel',`<div class="fg">${inp('codigo','Código',i.codigo||'IM-'+String(S.imoveis.length+1).padStart(3,'0'))}${sel('tipo','Tipo',TIPOS_IMO,i.tipo)}${sel('proprietarioId','Proprietário',cliOpts('proprietario'),i.proprietarioId,'r')}${inp('endereco','Endereço (rua, número, complemento)',i.endereco,'text','rw')}${inp('bairro','Bairro',i.bairro)}${inp('cidade','Cidade',i.cidade)}${inp('uf','UF',i.uf)}${inp('cep','CEP',i.cep)}${inp('aluguel','Aluguel pretendido (R$)',i.aluguel,'number')}${inp('condominio','Condomínio (R$)',i.condominio,'number')}${inp('iptu','IPTU mensal (R$)',i.iptu,'number')}${inp('area','Área (m²)',i.area,'number')}${inp('quartos','Quartos',i.quartos,'number')}${inp('vagas','Vagas',i.vagas,'number')}${inp('matricula','Matrícula / inscrição IPTU',i.matricula)}${sel('situacao','Situação (quando sem contrato)',[['disponivel','Disponível'],['manutencao','Em manutenção']],i.situacao)}${txt('obs','Observações',i.obs)}</div>`,async f=>{await safe(()=>save('imoveis',{...i,...f,aluguel:num(f.aluguel),condominio:num(f.condominio),iptu:num(f.iptu)}),'Imóvel salvo')})}
+function formContrato(c={},imId){
+  if(!S.imoveis.length){toast('Cadastre antes um imóvel');return formImo()}
+  if(!S.clientes.some(x=>x.tipo==='inquilino')){toast('Cadastre antes um inquilino');return formCli({tipo:'inquilino'})}
+  const livres=S.imoveis.filter(i=>!contratoAtivo(i.id)||i.id===c.imovelId);const im=imId||c.imovelId;const imo=by('imoveis',im);
+  const d={inicio:today(),meses:30,diaVenc:10,taxaAdm:10,multa:10,juros:1,indice:'IGP-M',garantia:'Fiador',aluguel:imo?.aluguel||'',...c};
+  open(c.id?'Contrato':'Novo contrato',`<div class="fg">${sel('imovelId','Imóvel',[['','— selecione —'],...livres.map(i=>[i.id,imoLabel(i)])],im,'rw')}${sel('inquilinoId','Inquilino',cliOpts('inquilino'),d.inquilinoId,'r')}${sel('garantia','Garantia',GARANTIAS,d.garantia)}${sel('fiadorId','Fiador (se houver)',cliOpts('fiador'),d.fiadorId)}${inp('inicio','Início',d.inicio,'date','r')}${inp('meses','Prazo (meses)',d.meses,'number','r')}${inp('aluguel','Aluguel (R$)',d.aluguel,'number','r')}${inp('diaVenc','Dia de vencimento',d.diaVenc,'number','r')}${inp('taxaAdm','Taxa de administração (%)',d.taxaAdm,'number')}${inp('multa','Multa por atraso (%)',d.multa,'number')}${inp('juros','Juros ao mês (%)',d.juros,'number')}${sel('indice','Índice de reajuste',INDICES,d.indice)}${inp('caucao','Valor da caução / apólice (R$)',d.caucao,'number')}${pixCampos(d)}${txt('obs','Cláusulas e observações',d.obs)}${c.id?'':`<label class="ck w"><input type="checkbox" name="gerar" checked> Gerar as cobranças de aluguel dos próximos 12 meses</label>`}</div>${(c.reajustes||[]).length?`<div class="calc"><b>Histórico de reajustes</b>${c.reajustes.map(r=>`<div><span>${fd(r.data)} · ${esc(r.pct)}%</span><span>${R(r.de)} → ${R(r.para)}</span></div>`).join('')}</div>`:''}`,async f=>{
+    const o={...c,...f,status:c.status||'ativo',aluguel:num(f.aluguel),meses:+f.meses,diaVenc:Math.min(28,Math.max(1,+f.diaVenc)),taxaAdm:num(f.taxaAdm),multa:num(f.multa),juros:num(f.juros),caucao:num(f.caucao)};delete o.gerar;
+    let id;await safe(async()=>{id=await save('contratos',o)},'Contrato salvo');
+    if(f.gerar&&id){o.id=id;await gerar(o,12)}})}
+function formLanc(l={}){
+  const tipo=l.tipo||'receita';
+  open(l.id?'Editar lançamento':(tipo==='receita'?'Novo recebimento':'Novo pagamento'),`<div class="fg">${sel('tipo','Tipo',[['receita','Receita (entrada)'],['despesa','Despesa (saída)']],tipo)}${sel('cat','Categoria',[...CAT.receita.map(x=>[x,'Receita · '+x]),...CAT.despesa.map(x=>[x,'Despesa · '+x])],l.cat||(tipo==='receita'?'Outras receitas':'Manutenção'))}${inp('desc','Descrição',l.desc,'text','rw')}${sel('clienteId','Cliente / favorecido',[['','— nenhum —'],...S.clientes.map(c=>[c.id,c.nome])],l.clienteId)}${sel('imovelId','Imóvel (despesa do imóvel é descontada do proprietário)',[['','— nenhum —'],...S.imoveis.map(i=>[i.id,imoLabel(i)])],l.imovelId,'w')}${inp('venc','Vencimento',l.venc||today(),'date','r')}${inp('valor','Valor (R$)',l.valor,'number','r')}<label class="ck w"><input type="checkbox" name="pago" ${l.pago?'checked':''}> Já foi pago</label>${inp('dataPag','Data do pagamento',l.dataPag||today(),'date')}${sel('forma','Forma',FORMAS,l.forma)}${txt('obs','Observações',l.obs)}</div>${l.id?`<div class="dfoot" style="justify-content:flex-start"><button type="button" class="d" data-a="del-lanc" data-id="${esc(l.id)}">Excluir lançamento</button></div>`:''}`,async f=>{
+    const tp=CAT.receita.includes(f.cat)?'receita':'despesa';
+    await safe(()=>save('lancamentos',{...l,...f,tipo:tp,valor:num(f.valor),valorPago:f.pago?(l.valorPago??num(f.valor)):null,dataPag:f.pago?f.dataPag:null}),'Lançamento salvo')})}
+
+async function gerar(c,n){
+  const t=today();const exist=new Set(S.lancamentos.filter(l=>l.contratoId===c.id&&l.cat==='Aluguel').map(l=>l.comp));
+  const fim=fimContrato(c);let start=ym(c.inicio);
+  // primeiro vencimento: mês seguinte ao início
+  let m=ym(addM(start+'-01',1));if(m<ym(t))m=ym(t);let k=0,criados=0;const imo=by('imoveis',c.imovelId);
+  while(k<n&&m<=ym(addM(fim,1))){if(!exist.has(m)){const venc=m+'-'+pad(c.diaVenc);await save('lancamentos',{tipo:'receita',cat:'Aluguel',desc:'Aluguel '+mesNome(m)+' · '+(imo?.codigo||imo?.endereco||''),contratoId:c.id,imovelId:c.imovelId,clienteId:c.inquilinoId,comp:m,venc,valor:num(c.aluguel),pago:false,exemplo:c.exemplo||undefined});criados++;k++}else if(m>=ym(t))k++;m=ym(addM(m+'-01',1))}
+  toast(criados?criados+' cobrança(s) gerada(s)':'As cobranças desse período já existem');
+}
+
+function formBaixa(l){
+  const c=by('contratos',l.contratoId);
+  if(l.tipo==='despesa'){open('Registrar pagamento',`<p>${esc(l.desc)} · ${esc(nomeCli(l.clienteId))}</p><div class="fg">${inp('dataPag','Data do pagamento',today(),'date','r')}${inp('valorPago','Valor pago (R$)',l.valor,'number','r')}${sel('forma','Forma',FORMAS,l.forma||'PIX')}</div>`,async f=>{await safe(()=>save('lancamentos',{...l,pago:true,dataPag:f.dataPag,valorPago:num(f.valorPago),forma:f.forma}),'Pagamento registrado')},'Confirmar pagamento');return}
+  const im=by('imoveis',l.imovelId),prop=im?.proprietarioId,dir=l.cat==='Aluguel'&&c?.pixDestino==='proprietario';
+  open('Receber',`<p>${esc(l.desc)} · ${esc(nomeCli(l.clienteId))} · vencimento ${fd(l.venc)}</p><div class="fg">${inp('dataPag','Data do recebimento',today(),'date','r')}${inp('desconto','Desconto (R$)',0,'number')}${inp('valorPago','Valor recebido (R$)','','number','r')}${sel('forma','Forma',FORMAS,'PIX')}${l.cat==='Aluguel'&&prop?(dir?`<p class="sub w" style="margin:0">Neste contrato o inquilino paga direto ao proprietário (${esc(nomeCli(prop))}).</p><label class="ck w"><input type="checkbox" name="cobTaxa" checked> Lançar a taxa de administração a receber do proprietário</label>${inp('vencRep','Vencimento da taxa',addD(today(),5),'date')}`:`<label class="ck w"><input type="checkbox" name="repasse" checked> Gerar repasse ao proprietário (${esc(nomeCli(prop))})</label>${inp('vencRep','Data prevista do repasse',addD(today(),5),'date')}`):''}</div><div class="calc" id="calc"></div>`,async f=>{
+    await safe(async()=>{await save('lancamentos',{...l,pago:true,dataPag:f.dataPag,valorPago:num(f.valorPago),desconto:num(f.desconto),forma:f.forma,recebidoPor:dir?'proprietario':'imobiliaria'});
+      if(f.cobTaxa){const tx=taxaDe(l);if(tx>0)await save('lancamentos',{tipo:'receita',cat:'Taxa de administração',desc:'Taxa de adm. '+(l.comp?mesNome(l.comp):'')+' · '+(im?.codigo||im?.endereco||''),contratoId:l.contratoId,imovelId:l.imovelId,clienteId:prop,origemId:l.id,comp:l.comp,venc:f.vencRep||f.dataPag,valor:tx,pago:false})}
+      if(f.repasse){const tx=taxaDe(l);await save('lancamentos',{tipo:'despesa',cat:'Repasse ao proprietário',desc:'Repasse '+(l.comp?mesNome(l.comp):'')+' · '+(im?.codigo||im?.endereco||''),contratoId:l.contratoId,imovelId:l.imovelId,clienteId:prop,origemId:l.id,comp:l.comp,venc:f.vencRep||f.dataPag,valor:r2(num(l.valor)-tx),pago:false,exemplo:l.exemplo||undefined})}},'Recebimento registrado')},'Confirmar recebimento');
+  const upd=(manual)=>{const dp=frm.dataPag.value||today(),e=encargos(l,c,dp),desc=num(frm.desconto.value);const tot=r2(e.total-desc);if(!manual)frm.valorPago.value=tot.toFixed(2);
+    const tx=l.cat==='Aluguel'?taxaDe(l):0;
+    $('#calc').innerHTML=`<div><span>Valor original</span><span>${R(l.valor)}</span></div>${e.dias?`<div><span>Multa (${esc(c?.multa??10)}%) · ${e.dias} dia(s) de atraso</span><span>${R(e.multa)}</span></div><div><span>Juros (${esc(c?.juros??1)}% a.m. pro rata)</span><span>${R(e.juros)}</span></div>`:''}${desc?`<div><span>Desconto</span><span>−${R(desc)}</span></div>`:''}<div><b>Total a receber</b><b>${R(tot)}</b></div>${tx?`<div class="sub"><span>${dir?`Pago direto ao proprietário. Taxa de adm. de ${R(tx)} (${esc(c.taxaAdm)}%) a receber dele.`:`Taxa de adm. ${esc(c.taxaAdm)}% fica com a imobiliária; repasse de ${R(num(l.valor)-tx)}. Multa e juros ficam com a imobiliária.`}</span></div>`:''}`};
+  frm.dataPag.addEventListener('input',()=>upd());frm.desconto.addEventListener('input',()=>upd());upd();
+}
+
+function recibo(l){
+  const c=by('contratos',l.contratoId),im=by('imoveis',l.imovelId||c?.imovelId),inq=by('clientes',l.clienteId),pr=by('clientes',im?.proprietarioId);
+  const v=num(l.valorPago??l.valor),enc=r2(v-num(l.valor)+num(l.desconto)),ref=l.comp?mesNome(l.comp):fd(l.venc),end=im?[im.endereco,im.bairro,im.cidade,im.uf].filter(Boolean).join(', '):'—';
+  const num_='R'+String(l.comp||l.venc).replace(/\D/g,'')+String(l.id).replace(/[^A-Za-z0-9]/g,'').slice(-6);
+  const corpo=`<div style="text-align:right;font:700 22px Inter,Arial,sans-serif;margin-bottom:12px">${R(v)}</div><p style="margin:0 0 14px">Recebemos de <b>${esc(inq?.nome||'—')}</b>${inq?.doc?', CPF/CNPJ '+esc(inq.doc):''}, a importância de <b>${R(v)}</b> referente ao aluguel de <b>${esc(ref)}</b> do imóvel situado em ${esc(end)}, de propriedade de ${esc(pr?.nome||'—')}.</p><table style="width:100%;border-collapse:collapse;font-size:14px">${tr2('Aluguel',R(l.valor))}${enc>0.009?tr2('Multa e juros',R(enc)):''}${num(l.desconto)?tr2('Desconto','−'+R(l.desconto)):''}${tr2('Total pago',R(v),1)}</table><p style="font-size:13px;color:#555">Vencimento ${fd(l.venc)} · pago em ${fd(l.dataPag)} (${esc(l.forma||'—')})</p><p>Damos plena e geral quitação do valor acima.</p><p style="text-align:right">${esc(cfg().cidade?cfg().cidade+', ':'')}${dataExt()}</p>${assinatura()}`;
+  const t=`RECIBO DE ALUGUEL\nValor: ${R(v)}\n\nRecebemos de ${inq?.nome||'—'}${inq?.doc?', CPF/CNPJ '+inq.doc:''} a importância de ${R(v)} referente ao aluguel de ${ref} do imóvel situado em ${end}, de propriedade de ${pr?.nome||'—'}.\nAluguel: ${R(l.valor)}${enc>0.009?'\nMulta e juros: '+R(enc):''}${num(l.desconto)?'\nDesconto: −'+R(l.desconto):''}\nPago em ${fd(l.dataPag)} (${l.forma||'—'})\n\n${cfg().nome||''}`;
+  showDoc('Recibo de aluguel',timbrado('RECIBO DE ALUGUEL',num_,corpo),'recibo-'+num_+'.html',t);
+}
+function extratoTxt(pid){const d1=$('#d1').value,d2=$('#d2').value,o=by('clientes',pid),x=extrato(pid,d1,d2);
+  const liq=x.receb-x.taxa-x.desp;
+  const corpo=`<p style="margin:0 0 4px"><b>Proprietário:</b> ${esc(o?.nome)}${o?.doc?' · '+esc(o.doc):''}</p><p style="margin:0 0 14px"><b>Período:</b> ${fd(d1)} a ${fd(d2)}</p><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#555;text-align:left"><th style="padding:6px 0;border-bottom:2px solid ${corEmp()}">Data</th><th style="border-bottom:2px solid ${corEmp()}">Lançamento</th><th style="border-bottom:2px solid ${corEmp()};text-align:right">Crédito</th><th style="border-bottom:2px solid ${corEmp()};text-align:right">Débito</th></tr>${x.linhas.map(r=>`<tr><td style="padding:5px 0;border-bottom:1px solid #ddd">${esc(r[0])}</td><td style="border-bottom:1px solid #ddd">${esc(r[1])}<div style="font-size:11px;color:#666">${esc(r[2])}</div></td><td style="border-bottom:1px solid #ddd;text-align:right">${r[3]?R(r[3]):''}</td><td style="border-bottom:1px solid #ddd;text-align:right">${r[4]?R(r[4]):''}</td></tr>`).join('')}</table><table style="width:100%;max-width:360px;margin:16px 0 0 auto;border-collapse:collapse;font-size:14px">${tr2('Aluguéis recebidos',R(x.receb))}${tr2('Taxa de administração','−'+R(x.taxa))}${tr2('Despesas do imóvel','−'+R(x.desp))}${tr2('Líquido do período',R(liq),1)}${tr2('Repassado',R(x.repassado))}${tr2('A repassar',R(x.pendente),1)}</table>${o?.pix?`<p style="font-size:13px">Conta para repasse: ${esc(o.pix)}</p>`:''}<p style="text-align:right">${esc(cfg().cidade?cfg().cidade+', ':'')}${dataExt()}</p>${assinatura()}`;
+  const t=`PRESTAÇÃO DE CONTAS\n${o?.nome||''}\nPeríodo: ${fd(d1)} a ${fd(d2)}\n\n`+x.linhas.map(r=>`${r[0]}  ${r[1]} (${r[2]})  ${r[3]?'+'+R(r[3]):'−'+R(r[4])}`).join('\n')+`\n\nAluguéis recebidos: ${R(x.receb)}\nTaxa de administração: −${R(x.taxa)}\nDespesas do imóvel: −${R(x.desp)}\nLíquido do período: ${R(liq)}\nRepassado: ${R(x.repassado)}\nA repassar: ${R(x.pendente)}`;
+  showDoc('Prestação de contas',timbrado('PRESTAÇÃO DE CONTAS','',corpo),'extrato-'+(o?.nome||'proprietario').replace(/\W+/g,'-')+'.html',t)}
+
+function confirmar(msg,fn,label='Excluir'){open('Confirmar',`<p>${esc(msg)}</p>`,async()=>{await fn()},label)}
+
+/* ---------- reajuste / renovação / encerramento ---------- */
+function formReajuste(c){const r=proxReajuste(c)||today();open('Aplicar reajuste',`<p>${esc(imoLabel(by('imoveis',c.imovelId)))} · aluguel atual ${R(c.aluguel)} · índice ${esc(c.indice)}</p>${(()=>{const a=acum(c.indice,r);return a?`<p class="sub">${esc(c.indice)} acumulado de ${mesNome(a.de)} a ${mesNome(a.ate)}: <b>${fmtPct(a.pct)}</b> (Banco Central, série ${esc(a.serie)}, atualizado em ${fd(ymdOf(a.atualizado))}).${a.pct<0?' O índice está negativo: confira se o contrato permite redução do aluguel.':''}</p>`:`<p class="sub">${c.indice==='IVAR'?'O IVAR não é consultado automaticamente.':'O acumulado desse período ainda não está disponível.'} Informe o percentual abaixo.</p>`})()}<div class="fg">${inp('pct','Percentual (%)',acum(c.indice,r)?.pct??'','number','r')}${inp('data','A partir de',r,'date','r')}</div><label class="ck"><input type="checkbox" name="pend" checked> Atualizar cobranças em aberto com vencimento a partir dessa data</label><div class="calc" id="calc"></div>`,async f=>{
+  const pct=num(f.pct),novo=r2(num(c.aluguel)*(1+pct/100));
+  await safe(async()=>{await save('contratos',{...c,aluguel:novo,ultimoReajuste:f.data,reajustes:[...(c.reajustes||[]),{data:f.data,pct,de:num(c.aluguel),para:novo}]});
+    if(f.pend)for(const l of S.lancamentos.filter(l=>l.contratoId===c.id&&l.cat==='Aluguel'&&!l.pago&&l.venc>=f.data))await save('lancamentos',{...l,valor:novo})},'Reajuste aplicado: '+R(novo))},'Aplicar');
+  const u=()=>{$('#calc').innerHTML=`<div><b>Novo aluguel</b><b>${R(num(c.aluguel)*(1+num(frm.pct.value)/100))}</b></div>`};frm.pct.addEventListener('input',u);u()}
+function formRenovar(c){open('Renovar contrato',`<p>Término atual: ${fd(fimContrato(c))}</p><div class="fg">${inp('meses','Prorrogar por (meses)',12,'number','r')}</div>`,async f=>{await safe(()=>save('contratos',{...c,meses:(+c.meses||0)+(+f.meses||0)}),'Contrato prorrogado')},'Renovar')}
+function formEncerrar(c){open('Encerrar contrato',`<p>${esc(imoLabel(by('imoveis',c.imovelId)))} · ${esc(nomeCli(c.inquilinoId))}</p><div class="fg">${inp('data','Data de encerramento (entrega das chaves)',today(),'date','r')}</div><label class="ck"><input type="checkbox" name="apagar" checked> Excluir cobranças em aberto com vencimento depois dessa data</label><p class="sub">Cobranças vencidas continuam em aberto para cobrança. O imóvel volta a ficar disponível.</p>`,async f=>{
+  await safe(async()=>{await save('contratos',{...c,status:'encerrado',encerradoEm:f.data});if(f.apagar)for(const l of S.lancamentos.filter(l=>l.contratoId===c.id&&!l.pago&&l.venc>f.data))await del('lancamentos',l.id)},'Contrato encerrado')},'Encerrar')}
+
+/* ---------- papel timbrado da imobiliária ---------- */
+const corEmp=()=>/^#[0-9a-f]{6}$/i.test(cfg().cor||'')?cfg().cor:'#0b2a55';
+function timbrado(titulo,numero,corpo){
+  const e=cfg(),cor=corEmp();const logo=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(e.logo||'')?`<img src="${e.logo}" alt="" style="max-height:72px;max-width:200px;display:block">`:'';
+  return `<div style="font:14px/1.5 Inter,Arial,sans-serif;color:#111"><div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:3px solid ${cor};padding-bottom:12px"><div style="display:flex;gap:14px;align-items:center">${logo}<div><div style="font:700 19px Montserrat,Inter,Arial,sans-serif;color:${cor}">${esc(e.nome||'Sua imobiliária')}</div><div style="font-size:12px;color:#555">${esc([e.cnpj&&'CNPJ '+e.cnpj,e.creci&&'CRECI '+e.creci].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><div style="font:700 15px Montserrat,Inter,Arial,sans-serif;color:${cor}">${esc(titulo)}</div>${numero?`<div style="font-size:12px;color:#555">Nº ${esc(numero)}</div>`:''}</div></div>
+<div style="padding:16px 0">${corpo}</div>
+<div style="border-top:1px solid ${cor};padding-top:8px;font-size:11px;color:#555;text-align:center">${esc([e.endereco,e.cidade].filter(Boolean).join(' · '))}${e.endereco||e.cidade?'<br>':''}${esc([e.tel,e.email,e.site].filter(Boolean).join(' · '))}</div></div>`}
+const docFull=(title,inner)=>`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700&display=swap" rel="stylesheet"><style>@media print{body{background:#fff!important}.pg{box-shadow:none!important;margin:0!important}}</style></head><body style="margin:0;background:#eceef3"><div class="pg" style="max-width:720px;margin:24px auto;background:#fff;padding:36px;box-shadow:0 2px 12px #0002">${inner}</div></body></html>`;
+function showDoc(title,inner,fname,text,extra=''){
+  open(title,`<div class="recibo" id="doc" style="white-space:normal;border-top:1px solid #ccc">${inner}</div><div class="dfoot" style="justify-content:flex-start">${extra}<button type="button" data-a="dl-doc" data-f="${esc(fname)}">${dl?'Baixar documento':'Copiar documento (HTML)'}</button>${text?`<button type="button" data-a="copy-txt">Copiar texto</button>`:''}</div><p class="sub">O arquivo baixado abre no navegador e pode ser impresso ou salvo em PDF com o papel timbrado.</p>`,null);
+  $('#doc').dataset.doc=docFull(title,inner);$('#doc').dataset.txt=text||''}
+const tr2=(a,b,bold)=>`<tr><td style="padding:6px 0;border-bottom:1px solid #ddd${bold?';font-weight:600':''}">${a}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right${bold?';font-weight:600':''}">${b}</td></tr>`;
+const dataExt=()=>new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+const assinatura=()=>`<div style="margin-top:40px;text-align:center"><div style="display:inline-block;min-width:260px;border-top:1px solid #333;padding-top:4px">${esc(cfg().nome||'Administradora')}</div></div>`;
+
+/* ---------- índices ---------- */
+const fmtPct=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const ymdOf=s=>s?String(s).slice(0,10):'';
+function acum(ind,dataReaj){
+  if(!SERIES[ind]||!dataReaj)return null;const doc=S.indices.find(x=>x.id===ind);if(!doc||!doc.meses)return null;
+  const refM=ym(dataReaj);
+  for(const lag of [1,2]){const ate=ym(addM(refM+'-01',-lag));const ms=[];for(let i=11;i>=0;i--)ms.push(ym(addM(ate+'-01',-i)));
+    if(ms.every(m=>typeof doc.meses[m]==='number')){const f=ms.reduce((p,m)=>p*(1+doc.meses[m]/100),1);return {pct:Math.round((f-1)*10000)/100,de:ms[0],ate,serie:String(doc.serie||SERIES[ind]),atualizado:doc.atualizado}}}
+  return null}
+async function aplicarReajuste(c,pct,data,pend){
+  const novo=r2(num(c.aluguel)*(1+pct/100));
+  await save('contratos',{...c,aluguel:novo,ultimoReajuste:data,reajustes:[...(c.reajustes||[]),{data,pct,de:num(c.aluguel),para:novo,indice:c.indice}]});
+  if(pend)for(const l of S.lancamentos.filter(l=>l.contratoId===c.id&&l.cat==='Aluguel'&&!l.pago&&l.venc>=data))await save('lancamentos',{...l,valor:novo});
+  return novo}
+function reajTodos(){const t=today();const l=S.contratos.filter(c=>{const r=proxReajuste(c);return c.status==='ativo'&&r&&r<=addD(t,30)&&acum(c.indice,r)});
+  if(!l.length)return toast('Nenhum reajuste com índice disponível');
+  open('Aplicar reajustes',`<p>Os contratos abaixo serão reajustados pelo acumulado de 12 meses do índice de cada um. As cobranças em aberto a partir da data do reajuste também são atualizadas.</p><table class="stack"><thead><tr><th>Contrato</th><th>Índice</th><th class="n">Atual</th><th class="n">Novo</th></tr></thead><tbody>${l.map(c=>{const a=acum(c.indice,proxReajuste(c));return `<tr><td>${esc(imoLabel(by('imoveis',c.imovelId)))}<div class="sub">a partir de ${fd(proxReajuste(c))}</div></td><td>${esc(c.indice)} ${fmtPct(a.pct)}</td><td class="n">${R(c.aluguel)}</td><td class="n">${R(num(c.aluguel)*(1+a.pct/100))}</td></tr>`}).join('')}</tbody></table>`,async()=>{
+    await safe(async()=>{for(const c of l){const r=proxReajuste(c);await aplicarReajuste(c,acum(c.indice,r).pct,r,true)}},l.length+' reajuste(s) aplicado(s)')},'Aplicar todos')}
+
+/* ---------- empresa ---------- */
+const cfg=()=>S.config.find(x=>x.id==='empresa')||{};
+SHELL.empresa=()=>{const c=cfg();return `<div class="bar"><h2>Empresa e índices</h2></div>
+<div class="grid2"><form class="panel" id="fEmp"><h3>Dados da imobiliária</h3><p class="sub">Aparecem no papel timbrado dos documentos, e o PIX das faturas é gerado para esta chave.</p><div class="fg">${inp('nome','Nome da imobiliária',c.nome,'text','rw')}${inp('cnpj','CNPJ',c.cnpj)}${inp('creci','CRECI',c.creci)}${inp('site','Site',c.site)}${inp('tel','Telefone',c.tel)}${inp('email','E-mail',c.email,'email')}${inp('endereco','Endereço',c.endereco,'text','w')}${inp('cidade','Cidade',c.cidade,'text','r')}${inp('pix','Chave PIX',c.pix,'text','r')}${inp('favorecido','Nome do recebedor (como no banco)',c.favorecido)}${txt('instrucoes','Instruções na fatura',c.instrucoes)}<div class="w"><b style="font-size:15px">Papel timbrado</b><p class="sub" style="margin:2px 0 8px">O logotipo e a cor da imobiliária vão no cabeçalho de faturas, recibos e prestações de contas.</p><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div id="logoPrev" style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:60px;display:flex;align-items:center">${/^data:image\//.test(c.logo||'')?`<img src="${esc(c.logo)}" alt="Logotipo" style="max-height:56px;max-width:180px">`:'<span class="sub">Sem logotipo</span>'}</div><label>Logotipo (PNG ou JPG)<input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp"></label><input type="hidden" name="logo" value="${esc(c.logo||'')}"><label style="width:120px">Cor<input name="cor" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.cor||'')?c.cor:'#0b2a55')}" style="padding:2px"></label></div><div class="acts" style="justify-content:flex-start;margin-top:8px"><button type="button" class="s" data-a="rm-logo">Remover logotipo</button><button type="button" class="s" data-a="prev-timb">Ver modelo</button></div></div></div><p class="sub">Chave por telefone: use +55 e DDD, por exemplo +5511999998888. CPF e CNPJ podem ter pontos, eles são removidos.</p><div class="dfoot"><button class="p">Salvar dados</button></div></form>
+<div class="panel"><h3>Índices de reajuste</h3><div id="vb"></div></div></div>`};
+BODY.empresa=()=>{
+  const rows=Object.entries(SERIES).map(([k,sr])=>{const d=S.indices.find(x=>x.id===k);const ms=d?.meses?Object.keys(d.meses).sort():[];const ult=ms[ms.length-1];const a=ult?acum(k,ym(addM(ult+'-01',1))+'-01'):null;
+    return `<tr><td><b>${esc(k)}</b><div class="sub">série ${sr} do Banco Central</div></td><td>${ult?mesNome(ult)+': '+fmtPct(d.meses[ult]):'—'}</td><td class="n">${a?fmtPct(a.pct):'—'}</td><td>${d?.atualizado?fd(ymdOf(d.atualizado)):'—'}</td></tr>`}).join('');
+  return `<p class="sub">Os índices são buscados todo mês no Banco Central e o sistema calcula sozinho o acumulado de 12 meses para cada contrato que faz aniversário. O IVAR não é consultado.</p><div class="scroll"><table class="stack"><thead><tr><th>Índice</th><th>Último mês</th><th class="n">12 meses</th><th>Atualizado</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+document.addEventListener('submit',async e=>{if(e.target.id!=='fEmp')return;e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await safe(()=>save('config',{...cfg(),id:'empresa',...f}),'Dados da imobiliária salvos')});
+
+document.addEventListener('change',e=>{if(e.target.id!=='logoIn')return;const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);let d=cv.toDataURL('image/png');if(d.length>150000)d=cv.toDataURL('image/webp',.85);URL.revokeObjectURL(u);$('#fEmp').logo.value=d;$('#logoPrev').innerHTML=`<img src="${d}" alt="Logotipo" style="max-height:56px;max-width:180px">`;toast('Logotipo carregado. Clique em Salvar dados.')};img.onerror=()=>toast('Imagem inválida');img.src=u});
+/* ---------- fatura PIX ---------- */
+const asc=(s,n)=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 .\-]/g,'').trim().toUpperCase().slice(0,n);
+const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function chavePix(k){k=String(k||'').trim();if(/^\+/.test(k))return '+'+k.replace(/\D/g,'');if(/^[\d.\-\/ ]+$/.test(k))return k.replace(/\D/g,'');if(k.includes('@'))return k.toLowerCase();return k}
+function pixPayload({chave,nome,cidade,valor,txid,info}){
+  const k=chavePix(chave);let i=asc(info,Math.max(0,99-22-k.length-4));
+  const mai=tlv('00','br.gov.bcb.pix')+tlv('01',k)+(i?tlv('02',i):'');
+  const p=tlv('00','01')+tlv('26',mai)+tlv('52','0000')+tlv('53','986')+(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')+tlv('59',asc(nome,25)||'RECEBEDOR')+tlv('60',asc(cidade,15)||'BRASIL')+tlv('62',tlv('05',(String(txid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,25))||'***'))+'6304';
+  return p+crc16(p)}
+function qrSvg(t){if(typeof qrcode!=='function')return '';const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
+function fatura(l){
+  const e=cfg(),c=by('contratos',l.contratoId),px=pixDe(c);if(!px.chave){if(px.quem==='proprietário'){toast('Informe a chave PIX no contrato ou no cadastro do proprietário');formContrato(c)}else{toast('Cadastre antes a chave PIX da imobiliária');location.hash='empresa'}return}
+  const im=by('imoveis',l.imovelId||c?.imovelId),inq=by('clientes',l.clienteId),t=today();
+  const en=encargos(l,c,t>l.venc?t:l.venc),total=en.total,venc=t>l.venc?t:l.venc;
+  const txid='F'+String(l.comp||l.venc).replace(/\D/g,'')+String(l.id).replace(/[^A-Za-z0-9]/g,'').slice(-12);
+  const payload=pixPayload({chave:px.chave,nome:px.nome,cidade:px.cidade,valor:total,txid,info:(l.comp?'Aluguel '+mesNome(l.comp):l.desc)});
+  const svg=qrSvg(payload);
+  const linhas=[[l.desc,num(l.valor)],...(en.dias?[['Multa por atraso ('+(c?.multa??10)+'%)',en.multa],['Juros de '+en.dias+' dia(s) ('+(c?.juros??1)+'% a.m.)',en.juros]]:[])];
+  const corpo=`<table style="width:100%;font-size:14px;margin:12px 0;border-collapse:collapse"><tr><td style="padding:3px 0;color:#555;width:30%">Locatário</td><td>${esc(inq?.nome)}${inq?.doc?' · '+esc(inq.doc):''}</td></tr><tr><td style="padding:3px 0;color:#555">Imóvel</td><td>${esc(im?[im.endereco,im.bairro,im.cidade].filter(Boolean).join(', '):'')}</td></tr><tr><td style="padding:3px 0;color:#555">Referência</td><td>${esc(l.comp?mesNome(l.comp):fd(l.venc))}</td></tr><tr><td style="padding:3px 0;color:#555">Vencimento</td><td><b>${fd(l.venc)}</b>${en.dias?' · valor atualizado até '+fd(venc):''}</td></tr></table>
+<table style="width:100%;font-size:14px;border-collapse:collapse">${linhas.map(([d,v])=>`<tr><td style="padding:5px 0;border-bottom:1px solid #ddd">${esc(d)}</td><td style="text-align:right;border-bottom:1px solid #ddd">${R(v)}</td></tr>`).join('')}<tr><td style="padding:8px 0;font-weight:600">Total a pagar</td><td style="text-align:right;font:600 20px Inter,sans-serif">${R(total)}</td></tr></table>
+<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px;background:#f4f5f8;border-left:4px solid ${corEmp()};border-radius:8px;padding:14px"><div style="width:180px;flex:none;background:#fff;padding:6px;border-radius:6px">${svg}</div><div style="flex:1;min-width:200px;font-size:13px"><div style="font:600 15px Inter,sans-serif;margin-bottom:4px">Pague com PIX</div>Abra o app do banco, escolha PIX › Ler QR Code, ou use o código copia e cola:<div style="font-family:monospace;font-size:11px;word-break:break-all;background:#fff;border-radius:4px;padding:6px;margin-top:6px">${esc(payload)}</div><div style="margin-top:6px;color:#555">Recebedor: ${esc(px.nome)} · chave ${esc(px.chave)}</div></div></div>
+<p style="font-size:12px;color:#555;margin:12px 0 0">Após o vencimento: multa de ${esc(c?.multa??10)}% e juros de ${esc(c?.juros??1)}% ao mês, pro rata. ${esc(e.instrucoes)}</p>`;
+  const inner=timbrado('FATURA DE ALUGUEL',txid,corpo);
+  const doc=docFull('Fatura '+txid,inner);
+  const tel=String(inq?.tel||'').replace(/\D/g,''),wa=tel.length>=10?'https://wa.me/'+(tel.startsWith('55')&&tel.length>11?tel:'55'+tel)+'?text='+encodeURIComponent(`Olá, ${inq.nome}. Segue a fatura do aluguel (${l.comp?mesNome(l.comp):fd(l.venc)}), valor ${R(total)}, vencimento ${fd(l.venc)}.\n\nPIX copia e cola:\n${payload}`):'';
+  open('Fatura com PIX',`<div class="recibo" id="fat" style="white-space:normal;border-top:1px solid #ccc">${inner}</div><div class="dfoot" style="justify-content:flex-start"><button type="button" class="p" data-a="copy-pix" data-v="${esc(payload)}">Copiar código PIX</button><button type="button" data-a="dl-fatura" data-f="fatura-${esc(txid)}.html">${dl?'Baixar fatura':'Copiar fatura (HTML)'}</button>${dl?'':''}${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Enviar por WhatsApp</a>`:''}</div>${wa?`<p class="sub">WhatsApp do inquilino: ${esc(inq.tel)}</p>`:''}`,null);
+  $('#fat').dataset.doc=doc;
+}
+
+/* ---------- importar contrato em PDF ---------- */
+let sampleFn=null,assetsNs=null,impCtl=null;
+const digits=s=>String(s||'').replace(/\D/g,'');
+const normTxt=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function loadScript(src){return new Promise((ok,ko)=>{if(window.pdfjsLib)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
+function formImport(){
+  if(!sampleFn){toast('A leitura automática só funciona aberta no Claude, conectada à sua conta');return}
+  open('Importar contrato em PDF',`<p>Envie o PDF do contrato de locação. O Claude lê o documento e preenche proprietário, inquilino, fiador, imóvel e condições. Você confere tudo antes de salvar.</p><label>Arquivo PDF<input type="file" id="pdfIn" accept="application/pdf"></label><div class="calc" id="impSt" hidden></div>`,null);
+}
+async function lerPdf(file){
+  const st=$('#impSt');const say=t=>{st.hidden=false;st.textContent=t};
+  impCtl=new AbortController();
+  try{
+    say('Abrindo o PDF…');await loadScript('lib/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdf.worker.min.js',location.href).href;
+    const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;
+    let txt='';const n=Math.min(pdf.numPages,80);
+    for(let i=1;i<=n;i++){say(`Lendo página ${i} de ${n}…`);const pg=await pdf.getPage(i);const tc=await pg.getTextContent();txt+=`\n--- página ${i} ---\n`+tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')}
+    let images;
+    if(txt.replace(/---.*---|\s/g,'').length<300){
+      const lim=await sampleFn.limits().catch(()=>null);if(!lim?.images){say('Este PDF é uma imagem escaneada e não tem texto para ler. Envie uma versão em texto (PDF gerado pelo Word, por exemplo).');return}
+      images=[];const m=Math.min(pdf.numPages,lim.images.maxCount||5,8);
+      for(let i=1;i<=m;i++){say(`PDF escaneado: preparando página ${i} de ${m}…`);const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.6});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;images.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
+    }
+    say('O Claude está lendo o contrato. Isso costuma levar de 20 a 60 segundos…');
+    st.insertAdjacentHTML('beforeend',' <button type="button" class="s" data-a="imp-stop">Parar</button>');
+    const pessoa='{"nome":"","doc":"CPF ou CNPJ","rg":"","tel":"","email":"","endereco":"","profissao":"","pix":"chave ou conta bancária"}';
+    const prompt=`Você extrai dados de contratos de locação de imóveis no Brasil para um sistema de gestão. Leia o contrato ${images?'nas imagens anexas':'abaixo'} e responda SOMENTE com um JSON neste formato:
+{"locadores":[${pessoa}],"locatarios":[${pessoa}],"fiadores":[${pessoa}],
+"imovel":{"tipo":"Apartamento|Casa|Sala comercial|Loja|Galpão|Terreno|Kitnet|Outro","endereco":"rua, número e complemento","bairro":"","cidade":"","uf":"","cep":"","area":0,"quartos":0,"vagas":0,"matricula":"","condominio":0,"iptu":0},
+"contrato":{"inicio":"AAAA-MM-DD","meses":0,"aluguel":0,"diaVenc":0,"multa":0,"juros":0,"indice":"IGP-M|IPCA|INPC|IVAR|Fixo","garantia":"Fiador|Caução|Seguro fiança|Título de capitalização|Sem garantia","caucao":0,"taxaAdm":0,"obs":"resumo das cláusulas relevantes (finalidade, multa rescisória, benfeitorias, encargos do inquilino), até 600 caracteres"},
+"alertas":["o que não foi encontrado ou ficou ambíguo"]}
+Regras: use null quando a informação não estiver no contrato; nunca invente. Valores em reais como número (2350.5). multa = % sobre o aluguel por atraso; juros = % ao mês; meses = prazo total; diaVenc = dia do mês do vencimento do aluguel; iptu = valor mensal; taxaAdm = % de administração só se o contrato disser. Se houver mais de uma pessoa em um papel, liste todas.${images?'':'\n\nCONTRATO:\n'+txt.slice(0,180000)}`;
+    const opt={signal:impCtl.signal,modelTier:'default'};if(images)opt.images=images;const r=await sampleFn.json(prompt,opt);
+    if(!r||typeof r!=='object')throw {code:'invalid_json'};
+    revisar(r,file);
+  }catch(e){
+    const c=e?.code;if(c==='cancelled')return say('Leitura cancelada.');
+    say(c==='not_granted'||c==='sampling_disabled'?'A leitura pelo Claude não foi autorizada nesta conta.':c==='rate_limited'?'Limite de uso do Claude atingido. Tente de novo mais tarde.':c==='invalid_json'||c==='empty_completion'?'Não consegui entender a resposta. Tente de novo.':c==='prompt_too_large'?'O contrato é grande demais para ler de uma vez.':c==='refused'?'O Claude não processou este arquivo.':'Não foi possível ler o PDF. Confira se o arquivo não está protegido por senha e tente de novo.');console.error(e)}
+}
+const S_=v=>v==null?'':String(v);const N_=v=>v==null||v===''?'':num(v);
+function matchCli(p){if(!p?.nome&&!p?.doc)return '';const d=digits(p.doc);const m=S.clientes.find(c=>d.length>=11&&digits(c.doc)===d)||S.clientes.find(c=>normTxt(c.nome)===normTxt(p.nome));return m?.id||''}
+function blocoPessoa(px,titulo,p,tipo){p=p||{};const m=matchCli(p);
+  return `<div class="w" style="margin-top:6px"><b style="font-size:16px">${titulo}</b></div>${sel(px+'_id','Cadastro',[['','Criar novo cliente'],['-','Não incluir'],...S.clientes.filter(c=>c.tipo===tipo).map(c=>[c.id,'Usar existente: '+c.nome])],m||(p.nome?'':'-'),'w')}${inp(px+'_nome','Nome',S_(p.nome),'text','w')}${inp(px+'_doc','CPF / CNPJ',S_(p.doc))}${inp(px+'_rg','RG',S_(p.rg))}${inp(px+'_tel','Telefone',S_(p.tel))}${inp(px+'_email','E-mail',S_(p.email))}${inp(px+'_endereco','Endereço',S_(p.endereco),'text','w')}${tipo==='proprietario'?inp(px+'_pix','PIX / conta para repasse',S_(p.pix),'text','w'):inp(px+'_profissao','Profissão',S_(p.profissao))}`}
+let impFile=null;
+function revisar(r,file){
+  impFile=file;const L=a=>Array.isArray(a)?a:[];const loc=L(r.locadores),lt=L(r.locatarios),fi=L(r.fiadores),m=r.imovel||{},c=r.contrato||{};
+  const mi=S.imoveis.find(i=>normTxt(i.endereco)&&normTxt(m.endereco)&&(normTxt(i.endereco).includes(normTxt(m.endereco))||normTxt(m.endereco).includes(normTxt(i.endereco))));
+  const extras=[loc.length>1?'Outros locadores: '+loc.slice(1).map(x=>x.nome).join(', '):'',lt.length>1?'Outros locatários: '+lt.slice(1).map(x=>x.nome).join(', '):'',fi.length>1?'Outros fiadores: '+fi.slice(1).map(x=>x.nome).join(', '):''].filter(Boolean).join('. ');
+  const al=L(r.alertas).map(String).filter(Boolean);
+  const gar=GARANTIAS.includes(c.garantia)?c.garantia:(fi[0]?.nome?'Fiador':'Sem garantia');
+  open('Confira os dados do contrato',`<p class="sub">Lido de “${esc(file.name)}”. Corrija o que for preciso e clique em Salvar. Campos vazios não foram encontrados no PDF.</p>${al.length?`<div class="note">${al.map(a=>esc(a)).join('<br>')}</div>`:''}
+<div class="fg">${blocoPessoa('p','Proprietário (locador)',loc[0],'proprietario')}${blocoPessoa('i','Inquilino (locatário)',lt[0],'inquilino')}${blocoPessoa('f','Fiador',fi[0],'fiador')}
+<div class="w" style="margin-top:6px"><b style="font-size:16px">Imóvel</b></div>${sel('m_id','Cadastro',[['','Criar novo imóvel'],...S.imoveis.filter(i=>!contratoAtivo(i.id)).map(i=>[i.id,'Usar existente: '+imoLabel(i)])],mi&&!contratoAtivo(mi.id)?mi.id:'','w')}${sel('m_tipo','Tipo',TIPOS_IMO,TIPOS_IMO.includes(m.tipo)?m.tipo:'Outro')}${inp('m_endereco','Endereço',S_(m.endereco),'text','w')}${inp('m_bairro','Bairro',S_(m.bairro))}${inp('m_cidade','Cidade',S_(m.cidade))}${inp('m_uf','UF',S_(m.uf))}${inp('m_cep','CEP',S_(m.cep))}${inp('m_area','Área (m²)',N_(m.area),'number')}${inp('m_quartos','Quartos',N_(m.quartos),'number')}${inp('m_matricula','Matrícula / IPTU',S_(m.matricula))}${inp('m_condominio','Condomínio (R$)',N_(m.condominio),'number')}${inp('m_iptu','IPTU mensal (R$)',N_(m.iptu),'number')}
+<div class="w" style="margin-top:6px"><b style="font-size:16px">Condições</b></div>${inp('c_inicio','Início',S_(c.inicio),'date','r')}${inp('c_meses','Prazo (meses)',N_(c.meses)||30,'number','r')}${inp('c_aluguel','Aluguel (R$)',N_(c.aluguel),'number','r')}${inp('c_diaVenc','Dia de vencimento',N_(c.diaVenc)||10,'number','r')}${inp('c_multa','Multa por atraso (%)',N_(c.multa)??10,'number')}${inp('c_juros','Juros ao mês (%)',c.juros==null?1:N_(c.juros),'number')}${sel('c_indice','Índice de reajuste',INDICES,INDICES.includes(c.indice)?c.indice:'IGP-M')}${sel('c_garantia','Garantia',GARANTIAS,gar)}${inp('c_caucao','Caução / apólice (R$)',N_(c.caucao),'number')}${inp('c_taxaAdm','Taxa de administração (%)',c.taxaAdm==null?10:N_(c.taxaAdm),'number')}${pixCampos({},'c_')}${txt('c_obs','Cláusulas e observações',[S_(c.obs),extras].filter(Boolean).join('\n'))}<label class="ck w"><input type="checkbox" name="gerar" checked> Gerar as cobranças de aluguel dos próximos 12 meses</label>${assetsNs?'<label class="ck w"><input type="checkbox" name="anexar" checked> Guardar o PDF junto com o contrato</label>':''}</div>`,salvarImport,'Salvar contrato');
+}
+async function salvarImport(f){
+  const pessoa=async(px,tipo)=>{const id=f[px+'_id'];if(id==='-'||(!id&&!f[px+'_nome']))return '';if(id)return id;
+    const o={tipo,nome:f[px+'_nome'],doc:f[px+'_doc'],rg:f[px+'_rg'],tel:f[px+'_tel'],email:f[px+'_email'],endereco:f[px+'_endereco']};if(f[px+'_pix'])o.pix=f[px+'_pix'];if(f[px+'_profissao'])o.profissao=f[px+'_profissao'];return save('clientes',o)};
+  if(!f.p_nome&&!f.p_id){toast('Informe o proprietário');return false}
+  if(!f.i_nome&&!f.i_id){toast('Informe o inquilino');return false}
+  let ok=false;
+  await safe(async()=>{
+    const pid=await pessoa('p','proprietario'),iid=await pessoa('i','inquilino'),fid=await pessoa('f','fiador');
+    let mid=f.m_id;if(!mid)mid=await save('imoveis',{codigo:'IM-'+String(S.imoveis.length+1).padStart(3,'0'),tipo:f.m_tipo,endereco:f.m_endereco,bairro:f.m_bairro,cidade:f.m_cidade,uf:f.m_uf,cep:f.m_cep,area:f.m_area,quartos:f.m_quartos,matricula:f.m_matricula,condominio:num(f.m_condominio),iptu:num(f.m_iptu),aluguel:num(f.c_aluguel),proprietarioId:pid,situacao:'disponivel'});
+    const ct={imovelId:mid,inquilinoId:iid,fiadorId:fid,garantia:f.c_garantia,inicio:f.c_inicio,meses:+f.c_meses||30,aluguel:num(f.c_aluguel),diaVenc:Math.min(28,Math.max(1,+f.c_diaVenc||10)),taxaAdm:num(f.c_taxaAdm),multa:num(f.c_multa),juros:num(f.c_juros),indice:f.c_indice,caucao:num(f.c_caucao),obs:f.c_obs,pixDestino:f.c_pixDestino,pixChave:f.c_pixChave,pixNome:f.c_pixNome,pixCidade:f.c_pixCidade,status:'ativo',origem:'pdf'};
+    if(f.anexar&&assetsNs&&impFile){try{const a=await assetsNs.upload(impFile);ct.pdfId=a.id;ct.pdfNome=impFile.name}catch(e){toast('O PDF não pôde ser guardado, mas o contrato será salvo')}}
+    ct.id=await save('contratos',ct);ok=true;
+    if(f.gerar)await gerar(ct,12);
+  },'Contrato importado');
+  if(ok){location.hash='contratos'}
+  return ok;
+}
+document.addEventListener('change',e=>{if(e.target.id==='pdfIn'&&e.target.files[0])lerPdf(e.target.files[0])});
+
+/* ---------- CRM ---------- */
+const ETAPAS=[['novo','Novo'],['contato','Em contato'],['visita','Visita agendada'],['proposta','Proposta'],['analise','Análise de cadastro'],['fechado','Contrato fechado'],['perdido','Perdido']];
+const ETAPA_N=Object.fromEntries(ETAPAS);const ATIVAS=['novo','contato','visita','proposta','analise'];
+const ORIGENS=['WhatsApp','Site','Portal imobiliário','Indicação','Placa','Instagram','Facebook','Telefone','Visita ao escritório','Outro'];
+const INTERESSES=[['locar','Quer alugar'],['captar','Quer anunciar imóvel (proprietário)']];
+const TIPOS_TAR=['Visita','Ligação','WhatsApp','Vistoria','Reunião','Cobrança','Renovação','Outro'];
+const TIPOS_HIST=['Nota','Ligação','WhatsApp','E-mail','Visita','Proposta'];
+let crmView='geral';
+const waLink=tel=>{const d=digits(tel);return d.length>=10?'https://wa.me/'+(d.startsWith('55')&&d.length>11?d:'55'+d):''};
+function compat(ld){if(ld.interesse!=='locar')return [];const orc=num(ld.orcamento),q=+ld.quartos||0,bs=normTxt(ld.bairros).split(/\s*[,;]\s*|\s{2,}/).filter(Boolean),bt=String(ld.bairros||'').split(/[,;]/).map(normTxt).filter(Boolean);
+  return S.imoveis.filter(i=>sitImo(i)==='disponivel'&&(!ld.tipoImovel||i.tipo===ld.tipoImovel)&&(!orc||num(i.aluguel)<=orc*1.1)&&(!q||(+i.quartos||0)>=q)&&(!bt.length||bt.some(b=>normTxt(i.bairro).includes(b)||normTxt(i.cidade).includes(b))))}
+const tarefasAbertas=()=>S.tarefas.filter(t=>!t.feito).sort((a,b)=>(a.data+(a.hora||''))<(b.data+(b.hora||''))?-1:1);
+function eventosSistema(ate){const t=today(),ev=[];
+  for(const l of S.lancamentos)if(!l.pago&&l.venc>=t&&l.venc<=ate)ev.push({data:l.venc,tipo:l.tipo==='receita'?'Vencimento':'Pagamento',titulo:l.desc+(l.clienteId?' · '+nomeCli(l.clienteId):''),valor:l.valor,sis:1});
+  for(const c of S.contratos.filter(c=>c.status==='ativo')){const f=fimContrato(c),r=proxReajuste(c);if(f>=t&&f<=ate)ev.push({data:f,tipo:'Fim de contrato',titulo:imoLabel(by('imoveis',c.imovelId)),sis:1});if(r&&r>=t&&r<=ate)ev.push({data:r,tipo:'Reajuste',titulo:imoLabel(by('imoveis',c.imovelId))+' · '+c.indice,sis:1})}
+  return ev}
+SHELL.crm=()=>`<div class="bar"><h2>CRM</h2><div class="f"><button class="p" data-a="novo-lead">Novo interessado</button><button data-a="nova-tarefa">Nova tarefa ou visita</button></div></div>
+<div class="seg" role="group" aria-label="Visão do CRM">${[['geral','Visão geral'],['funil','Funil'],['agenda','Agenda'],['analises','Análise de cadastro'],['lista','Todos os contatos']].map(([k,v])=>`<button data-a="crmv" data-v="${k}" aria-pressed="${k===crmView}">${v}</button>`).join('')}</div>
+<div class="bar" id="crmf" ${crmView==='lista'?'':'hidden'}><div class="f"><label>Buscar<input id="q" type="search" placeholder="Nome, telefone, bairro"></label><label>Etapa<select id="fe"><option value="">Todas</option>${ETAPAS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div></div><div id="vb"></div>`;
+BODY.crm=()=>crmView==='analises'?crmAnalises():crmView==='funil'?crmFunil():crmView==='agenda'?crmAgenda():crmView==='lista'?crmLista():crmGeral();
+function leadCard(ld){const t=today(),pa=ld.proxData,atr=pa&&pa<t,wa=waLink(ld.tel),n=compat(ld).length;
+  return `<div class="lead" draggable="true" data-lead="${esc(ld.id)}"><button class="lnk" data-a="ver-lead" data-id="${esc(ld.id)}"><b>${esc(ld.nome)}</b></button>${ld.exemplo?' <span class="tag">exemplo</span>':''}<div class="sub">${ld.interesse==='captar'?'Anunciar imóvel':esc([ld.tipoImovel,ld.quartos?ld.quartos+'+ quartos':'',ld.orcamento?'até '+R(ld.orcamento):''].filter(Boolean).join(' · ')||'Quer alugar')}</div><div class="sub">${esc(ld.origem||'')}${ld.responsavel?' · '+esc(ld.responsavel):''}</div>${pa?`<div class="sub" style="color:${atr?'var(--bad)':'var(--ink)'}">${atr?'Atrasado: ':''}${fd(pa)} ${esc(ld.proxAcao||'')}</div>`:''}<div class="acts" style="justify-content:flex-start;margin-top:6px">${n?`<span class="tag ok">${n} imóve${n>1?'is':'l'} compatíve${n>1?'is':'l'}</span>`:''}${wa?`<a class="tag acc" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+<div class="acts" style="margin-top:6px">${ETAPAS.findIndex(e=>e[0]===ld.etapa)>0&&ld.etapa!=='perdido'?`<button class="s" data-a="lead-mv" data-id="${esc(ld.id)}" data-d="-1" aria-label="Voltar etapa">‹</button>`:''}${ATIVAS.includes(ld.etapa)?`<button class="s" data-a="lead-mv" data-id="${esc(ld.id)}" data-d="1" aria-label="Avançar etapa">›</button>`:''}</div></div>`}
+function crmFunil(){
+  if(!S.leads.length)return '<div class="empty">Nenhum interessado ainda. Cadastre quem procura imóvel para alugar ou proprietários que querem anunciar.</div>';
+  return `<p class="sub">Arraste os cartões entre as colunas ou use as setas. Clique no nome para ver o histórico.</p><div class="kanban scroll">${ETAPAS.map(([k,v])=>{const l=S.leads.filter(x=>(x.etapa||'novo')===k).sort((a,b)=>(a.proxData||'9')<(b.proxData||'9')?-1:1);return `<div class="col" data-etapa="${k}"><h3>${v} <span class="tag">${l.length}</span></h3>${l.map(leadCard).join('')||'<p class="sub">Vazio</p>'}</div>`}).join('')}</div>`}
+function itemAgenda(x){const t=today();
+  return `<tr><td>${fd(x.data)}${x.hora?' '+esc(x.hora):''}</td><td><span class="tag ${x.sis?'':'acc'}">${esc(x.tipo)}</span></td><td>${esc(x.titulo)}${x.leadId?`<div class="sub">${esc(by('leads',x.leadId)?.nome||'')}</div>`:''}${x.imovelId?`<div class="sub">${esc(imoLabel(by('imoveis',x.imovelId)))}</div>`:''}</td><td class="acts">${x.sis?(x.valor?R(x.valor):''):`<button class="s p" data-a="tar-ok" data-id="${esc(x.id)}">Concluir</button><button class="s" data-a="ed-tarefa" data-id="${esc(x.id)}">Editar</button>`}</td></tr>`}
+function crmAgenda(){const t=today(),ate=addD(t,30);
+  const all=[...tarefasAbertas(),...eventosSistema(ate)].sort((a,b)=>(a.data+(a.hora||''))<(b.data+(b.hora||''))?-1:1);
+  const grp=[['Atrasadas',x=>x.data<t],['Hoje',x=>x.data===t],['Próximos 7 dias',x=>x.data>t&&x.data<=addD(t,7)],['Até 30 dias',x=>x.data>addD(t,7)&&x.data<=ate],['Depois',x=>x.data>ate]];
+  const feitas=S.tarefas.filter(x=>x.feito).sort((a,b)=>a.data<b.data?1:-1).slice(0,10);
+  return `<p class="sub">Suas tarefas e visitas, junto com o que o sistema já sabe: vencimentos de aluguel e repasses, fim de contratos e reajustes.</p>${grp.map(([n,f])=>{const l=all.filter(f);return l.length?`<div class="panel" style="margin-bottom:14px"><h3>${n} <span class="tag ${n==='Atrasadas'?'bad':''}">${l.length}</span></h3><div class="scroll"><table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>O quê</th><th></th></tr></thead><tbody>${l.map(itemAgenda).join('')}</tbody></table></div></div>`:''}).join('')||'<div class="empty">Agenda livre.</div>'}${feitas.length?`<details><summary class="sub">Concluídas recentemente</summary><ul>${feitas.map(x=>`<li>${fd(x.data)} · ${esc(x.tipo)} · ${esc(x.titulo)} <button class="s" data-a="tar-reabrir" data-id="${esc(x.id)}">Reabrir</button></li>`).join('')}</ul></details>`:''}`}
+function crmLista(){const q=($('#q')?.value||'').toLowerCase(),fe=$('#fe')?.value||'';
+  const l=S.leads.filter(x=>(!fe||(x.etapa||'novo')===fe)&&(!q||[x.nome,x.tel,x.email,x.bairros,x.origem].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.criado||'')<(b.criado||'')?1:-1);
+  if(!S.leads.length)return '<div class="empty">Nenhum interessado cadastrado.</div>';
+  return `<p class="sub">${l.length} de ${S.leads.length} contatos</p><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Interesse</th><th>Etapa</th><th>Próxima ação</th><th>Origem</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td><b>${esc(x.nome)}</b><div class="sub">${esc(x.tel)}</div></td><td>${x.interesse==='captar'?'Anunciar imóvel':esc([x.tipoImovel,x.orcamento?'até '+R(x.orcamento):''].filter(Boolean).join(' · ')||'Alugar')}</td><td><span class="tag ${x.etapa==='fechado'?'ok':x.etapa==='perdido'?'bad':'acc'}">${esc(ETAPA_N[x.etapa||'novo'])}</span></td><td>${x.proxData?fd(x.proxData)+' '+esc(x.proxAcao||''):''}</td><td>${esc(x.origem)}</td><td class="acts"><button class="s" data-a="ver-lead" data-id="${esc(x.id)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>`}
+function crmGeral(){const t=today(),mes=ym(t);
+  const ativos=S.leads.filter(x=>ATIVAS.includes(x.etapa||'novo')),novosMes=S.leads.filter(x=>ym(x.criado)===mes).length;
+  const fechMes=S.leads.filter(x=>x.etapa==='fechado'&&ym(x.fechadoEm)===mes).length,perdMes=S.leads.filter(x=>x.etapa==='perdido'&&ym(x.fechadoEm)===mes).length;
+  const fin=S.leads.filter(x=>['fechado','perdido'].includes(x.etapa)),conv=fin.length?Math.round(fin.filter(x=>x.etapa==='fechado').length/fin.length*100):0;
+  const tar=tarefasAbertas(),atr=tar.filter(x=>x.data<t),hoje=tar.filter(x=>x.data===t),vis=tar.filter(x=>x.tipo==='Visita'&&x.data>=t&&x.data<=addD(t,7));
+  const semAcao=ativos.filter(x=>!x.proxData||x.proxData<t);
+  const mxE=Math.max(1,...ETAPAS.map(([k])=>S.leads.filter(x=>(x.etapa||'novo')===k).length));
+  const orig=Object.entries(S.leads.reduce((a,x)=>(a[x.origem||'Outro']=(a[x.origem||'Outro']||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);const mxO=Math.max(1,...orig.map(o=>o[1]));
+  const disp=S.imoveis.filter(i=>sitImo(i)==='disponivel').map(i=>({i,n:ativos.filter(ld=>compat(ld).includes(i))}));
+  const atrCob=S.lancamentos.filter(l=>l.tipo==='receita'&&!l.pago&&l.venc<t);
+  const total=S.imoveis.length,alug=S.imoveis.filter(i=>contratoAtivo(i.id)).length;
+  const prox7=[...tar.filter(x=>x.data>=t&&x.data<=addD(t,7)),...eventosSistema(addD(t,7))].sort((a,b)=>(a.data+(a.hora||''))<(b.data+(b.hora||''))?-1:1);
+  return `<div class="kpis">
+<div class="kpi"><span>Interessados ativos</span><b>${ativos.length}</b><span>${novosMes} novo(s) em ${mesNome(mes)}</span></div>
+<div class="kpi ok"><span>Contratos fechados em ${mesNome(mes)}</span><b>${fechMes}</b><span>conversão geral ${conv}% · ${perdMes} perdido(s) no mês</span></div>
+<div class="kpi"><span>Visitas nos próximos 7 dias</span><b>${vis.length}</b><span>${hoje.length} tarefa(s) para hoje</span></div>
+<div class="kpi ${atr.length+semAcao.length?'bad':''}"><span>Precisam de atenção</span><b>${atr.length+semAcao.length}</b><span>${atr.length} tarefa(s) atrasada(s), ${semAcao.length} contato(s) sem próxima ação</span></div>
+<div class="kpi"><span>Imóveis</span><b>${alug}/${total}</b><span>alugados · ${disp.length} disponíve${disp.length===1?'l':'is'}</span></div>
+<div class="kpi ${atrCob.length?'bad':''}"><span>Aluguéis em atraso</span><b>${R(atrCob.reduce((s,l)=>s+num(l.valor),0))}</b><span>${atrCob.length} cobrança(s)</span></div>
+</div>
+<div class="grid2">
+<div class="panel"><h3>Funil de locação</h3><div class="chart">${ETAPAS.map(([k,v])=>{const n=S.leads.filter(x=>(x.etapa||'novo')===k).length;return `<div class="row" style="grid-template-columns:150px 1fr 30px"><span>${v}</span><div class="bars"><i style="width:${n/mxE*100}%;background:${k==='perdido'?'var(--bad)':k==='fechado'?'var(--ok)':'light-dark(#0b2a55,#7f9cd6)'}"></i></div><b>${n}</b></div>`}).join('')}</div><div class="acts" style="margin-top:10px"><button class="s" data-a="crmv" data-v="funil">Abrir funil</button></div></div>
+<div class="panel"><h3>Próximos 7 dias</h3>${prox7.length?`<div class="scroll"><table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>O quê</th><th></th></tr></thead><tbody>${prox7.slice(0,10).map(itemAgenda).join('')}</tbody></table></div>`:'<p class="sub">Nada agendado.</p>'}${atr.length?`<p class="sub" style="color:var(--bad)">${atr.length} tarefa(s) atrasada(s). <button class="s" data-a="crmv" data-v="agenda">Ver agenda</button></p>`:''}</div>
+<div class="panel"><h3>Imóveis disponíveis e interessados compatíveis</h3>${disp.length?`<div class="scroll"><table class="stack"><thead><tr><th>Imóvel</th><th class="n">Aluguel</th><th>Interessados</th></tr></thead><tbody>${disp.map(({i,n})=>`<tr><td>${esc(imoLabel(i))}<div class="sub">${esc([i.tipo,i.bairro,i.quartos?i.quartos+' quarto(s)':''].filter(Boolean).join(' · '))}</div></td><td class="n">${R(i.aluguel)}</td><td>${n.length?n.map(ld=>`<button class="s" data-a="ver-lead" data-id="${esc(ld.id)}">${esc(ld.nome)}</button>`).join(' '):'<span class="sub">nenhum ainda</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">Todos os imóveis estão alugados.</p>'}</div>
+<div class="panel"><h3>Origem dos contatos</h3>${orig.length?`<div class="chart">${orig.map(([o,n])=>`<div class="row" style="grid-template-columns:150px 1fr 30px"><span>${esc(o)}</span><div class="bars"><i style="width:${n/mxO*100}%;background:var(--gold)"></i></div><b>${n}</b></div>`).join('')}</div>`:'<p class="sub">Sem contatos ainda.</p>'}</div>
+<div class="panel"><h3>Contatos sem próxima ação <span class="tag ${semAcao.length?'bad':''}">${semAcao.length}</span></h3>${semAcao.length?semAcao.slice(0,8).map(ld=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(ld.nome)}</b> <span class="sub">${esc(ETAPA_N[ld.etapa||'novo'])}${ld.proxData?' · era '+fd(ld.proxData):''}</span></span><button class="s" data-a="ver-lead" data-id="${esc(ld.id)}">Abrir</button></div>`).join(''):'<p class="sub">Todos os contatos ativos têm uma próxima ação marcada.</p>'}</div>
+</div>`}
+
+function formLead(ld={etapa:'novo',interesse:'locar',origem:'WhatsApp'}){
+  open(ld.id?'Editar interessado':'Novo interessado',`<div class="fg">${inp('nome','Nome',ld.nome,'text','rw')}${inp('tel','Telefone / WhatsApp',ld.tel)}${inp('email','E-mail',ld.email,'email')}${sel('interesse','Interesse',INTERESSES,ld.interesse)}${sel('origem','Origem',ORIGENS,ld.origem)}${sel('etapa','Etapa',ETAPAS,ld.etapa||'novo')}${inp('responsavel','Corretor responsável',ld.responsavel)}${sel('tipoImovel','Tipo de imóvel',[['','Qualquer'],...TIPOS_IMO],ld.tipoImovel)}${inp('orcamento','Aluguel máximo (R$)',ld.orcamento,'number')}${inp('quartos','Quartos (mínimo)',ld.quartos,'number')}${inp('bairros','Bairros ou cidades de interesse (separe por vírgula)',ld.bairros,'text','w')}${sel('imovelId','Imóvel de interesse',[['','—'],...S.imoveis.map(i=>[i.id,imoLabel(i)])],ld.imovelId,'w')}${inp('proxData','Próxima ação em',ld.proxData||today(),'date')}${inp('proxAcao','Próxima ação',ld.proxAcao||'Primeiro contato')}${txt('obs','Observações',ld.obs)}</div>`,async f=>{
+    const o={...ld,...f,orcamento:num(f.orcamento),quartos:+f.quartos||0,criado:ld.criado||today(),historico:ld.historico||[]};if(['fechado','perdido'].includes(f.etapa)&&!ld.fechadoEm)o.fechadoEm=today();
+    await safe(()=>save('leads',o),'Interessado salvo')})}
+function verLead(ld){const c=compat(ld),wa=waLink(ld.tel),h=[...(ld.historico||[])].reverse();
+  open(ld.nome,`<p class="sub">${esc(ETAPA_N[ld.etapa||'novo'])} · ${esc(ld.origem||'')}${ld.responsavel?' · '+esc(ld.responsavel):''} · desde ${fd(ld.criado)}</p><p>${esc(ld.tel)}${ld.email?' · '+esc(ld.email):''} ${wa?`<a class="tag acc" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</p>${ld.obs?`<p class="sub">${esc(ld.obs)}</p>`:''}
+${ld.interesse==='locar'?`<div class="calc"><b>Imóveis compatíveis</b>${c.length?c.map(i=>`<div><span>${esc(imoLabel(i))} · ${esc(i.tipo)}${i.quartos?' · '+esc(i.quartos)+'q':''}</span><span>${R(i.aluguel)}</span></div>`).join(''):'<div class="sub">Nenhum imóvel disponível com esse perfil.</div>'}</div>`:''}
+<h3 style="font-size:17px;margin:16px 0 8px">Registrar contato</h3><div class="fg">${sel('htipo','Tipo',TIPOS_HIST,'WhatsApp')}${sel('etapa','Mover para',ETAPAS,ld.etapa||'novo')}${txt('htexto','O que foi conversado','')}${inp('proxData','Próxima ação em',ld.proxData&&ld.proxData>=today()?ld.proxData:addD(today(),2),'date')}${inp('proxAcao','Próxima ação',ld.proxAcao)}<label class="ck w"><input type="checkbox" name="criarTar"> Criar tarefa na agenda para a próxima ação</label></div>
+<h3 style="font-size:17px;margin:16px 0 8px">Histórico</h3>${h.length?h.map(x=>`<div style="border-left:3px solid var(--gold);padding:4px 10px;margin-bottom:8px"><div class="sub">${fd(x.data)} · ${esc(x.tipo)}</div>${esc(x.texto)}</div>`).join(''):'<p class="sub">Nenhum contato registrado.</p>'}
+<div class="dfoot" style="justify-content:flex-start"><button type="button" data-a="ed-lead" data-id="${esc(ld.id)}">Editar dados</button><button type="button" data-a="lead-visita" data-id="${esc(ld.id)}">Agendar visita</button>${ld.interesse==='locar'?`<button type="button" data-a="lead-analise" data-id="${esc(ld.id)}">Análise de cadastro</button>`:''}${ld.interesse==='locar'&&ld.etapa!=='fechado'?`<button type="button" data-a="lead-converter" data-id="${esc(ld.id)}">Converter em inquilino</button>`:''}${ld.interesse==='captar'?`<button type="button" data-a="lead-captar" data-id="${esc(ld.id)}">Cadastrar como proprietário</button>`:''}<button type="button" class="d" data-a="del-lead" data-id="${esc(ld.id)}">Excluir</button></div>`,async f=>{
+    const hist=[...(ld.historico||[])];if(f.htexto.trim())hist.push({data:today(),tipo:f.htipo,texto:f.htexto.trim()});else if(f.etapa!==(ld.etapa||'novo'))hist.push({data:today(),tipo:'Nota',texto:'Etapa: '+ETAPA_N[f.etapa]});
+    const o={...ld,historico:hist.slice(-200),etapa:f.etapa,proxData:f.proxData,proxAcao:f.proxAcao,ultimoContato:f.htexto.trim()?today():ld.ultimoContato};if(['fechado','perdido'].includes(f.etapa)&&!['fechado','perdido'].includes(ld.etapa))o.fechadoEm=today();
+    await safe(async()=>{await save('leads',o);if(f.criarTar&&f.proxData)await save('tarefas',{titulo:f.proxAcao||'Retornar contato',tipo:/visit/i.test(f.proxAcao)?'Visita':'Ligação',data:f.proxData,leadId:ld.id,feito:false})},'Contato registrado')},'Salvar contato')}
+function formTarefa(t={tipo:'Visita',data:today()}){
+  open(t.id?'Editar tarefa':'Nova tarefa ou visita',`<div class="fg">${sel('tipo','Tipo',TIPOS_TAR,t.tipo)}${inp('titulo','Descrição',t.titulo||(t.tipo==='Visita'?'Visita ao imóvel':''),'text','rw')}${inp('data','Data',t.data,'date','r')}${inp('hora','Hora',t.hora,'time')}${sel('leadId','Interessado',[['','—'],...S.leads.filter(x=>ATIVAS.includes(x.etapa||'novo')||x.id===t.leadId).map(x=>[x.id,x.nome])],t.leadId)}${sel('clienteId','Cliente',[['','—'],...S.clientes.map(c=>[c.id,c.nome])],t.clienteId)}${sel('imovelId','Imóvel',[['','—'],...S.imoveis.map(i=>[i.id,imoLabel(i)])],t.imovelId,'w')}${inp('responsavel','Responsável',t.responsavel)}${txt('obs','Observações',t.obs)}</div>${t.id?`<div class="dfoot" style="justify-content:flex-start"><button type="button" class="d" data-a="del-tarefa" data-id="${esc(t.id)}">Excluir tarefa</button></div>`:''}`,async f=>{
+    await safe(async()=>{await save('tarefas',{...t,...f,feito:!!t.feito});if(f.tipo==='Visita'&&f.leadId){const ld=by('leads',f.leadId);if(ld&&['novo','contato'].includes(ld.etapa||'novo'))await save('leads',{...ld,etapa:'visita',proxData:f.data,proxAcao:'Visita '+(f.hora||''),historico:[...(ld.historico||[]),{data:today(),tipo:'Nota',texto:'Visita agendada para '+fd(f.data)+(f.hora?' '+f.hora:'')}]})}},'Tarefa salva')})}
+async function moverLead(ld,etapa){if(!ld||ld.etapa===etapa)return;const o={...ld,etapa,historico:[...(ld.historico||[]),{data:today(),tipo:'Nota',texto:'Etapa: '+ETAPA_N[etapa]}]};if(['fechado','perdido'].includes(etapa))o.fechadoEm=today();await safe(()=>save('leads',o))}
+async function converterLead(ld){let cid;await safe(async()=>{cid=await save('clientes',{tipo:'inquilino',nome:ld.nome,tel:ld.tel,email:ld.email,obs:ld.obs,leadId:ld.id});await save('leads',{...ld,clienteId:cid,etapa:'analise',historico:[...(ld.historico||[]),{data:today(),tipo:'Nota',texto:'Convertido em cliente inquilino'}]})},'Cliente inquilino criado');
+  if(cid){const imId=ld.imovelId&&!contratoAtivo(ld.imovelId)?ld.imovelId:'';setTimeout(()=>formContrato({inquilinoId:cid},imId),50)}}
+async function captarLead(ld){let cid;await safe(async()=>{cid=await save('clientes',{tipo:'proprietario',nome:ld.nome,tel:ld.tel,email:ld.email,obs:ld.obs,leadId:ld.id});await save('leads',{...ld,clienteId:cid,etapa:'fechado',fechadoEm:today(),historico:[...(ld.historico||[]),{data:today(),tipo:'Nota',texto:'Cadastrado como proprietário'}]})},'Proprietário cadastrado');if(cid)setTimeout(()=>formImo({situacao:'disponivel',tipo:'Apartamento',proprietarioId:cid}),50)}
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.lead');if(c){e.dataTransfer.setData('text/plain',c.dataset.lead);c.classList.add('drag')}});
+document.addEventListener('dragend',e=>{e.target.closest?.('.lead')?.classList.remove('drag')});
+document.addEventListener('dragover',e=>{if(e.target.closest?.('.col'))e.preventDefault()});
+document.addEventListener('drop',e=>{const col=e.target.closest?.('.col');if(!col)return;e.preventDefault();moverLead(by('leads',e.dataTransfer.getData('text/plain')),col.dataset.etapa)});
+
+/* ---------- análise de cadastro ---------- */
+const DOCS_AN=[['rg','RG ou CNH'],['cpf','CPF'],['renda','Comprovante de renda (3 últimos)'],['residencia','Comprovante de residência'],['ir','Declaração de IR'],['ctps','Carteira de trabalho / contrato social'],['estado','Certidão de estado civil']];
+const PARECER=[['pendente','Em análise'],['aprovado','Aprovado'],['garantia','Aprovado com garantia'],['reprovado','Reprovado']];
+const PAR_N=Object.fromEntries(PARECER);
+function cpfValido(v){const d=digits(v);if(d.length===14){const calc=(b,w)=>{let s=0;for(let i=0;i<w.length;i++)s+=+b[i]*w[i];const r=s%11;return r<2?0:11-r};if(/^(\d)\1+$/.test(d))return false;return calc(d,[5,4,3,2,9,8,7,6,5,4,3,2])===+d[12]&&calc(d,[6,5,4,3,2,9,8,7,6,5,4,3,2])===+d[13]}
+  if(d.length!==11||/^(\d)\1+$/.test(d))return false;let s=0;for(let i=0;i<9;i++)s+=+d[i]*(10-i);let r=s*10%11%10;if(r!==+d[9])return false;s=0;for(let i=0;i<10;i++)s+=+d[i]*(11-i);r=s*10%11%10;return r===+d[10]}
+function custoMensal(a){const i=by('imoveis',a.imovelId);return num(a.aluguel||i?.aluguel)+num(i?.condominio)+num(i?.iptu)}
+function avaliar(a){const custo=custoMensal(a),renda=num(a.renda)+num(a.rendaCompl),ratio=custo?renda/custo:0,b=a.bureau||{},alertas=[],ok=[];
+  if(!a.consentimento)alertas.push('Falta a autorização do interessado para consultar o CPF');
+  if(a.cpf&&!cpfValido(a.cpf))alertas.push('CPF/CNPJ inválido');
+  if(custo&&renda){(ratio>=3?ok:alertas).push(`Renda é ${ratio.toFixed(1).replace('.',',')}× o custo mensal (${R(custo)})`)}
+  const sc=b.score===''||b.score==null?null:+b.score;
+  if(sc!=null)(sc>=600?ok:alertas).push('Score '+sc);
+  if(+b.restricoes>0)alertas.push(`${b.restricoes} restrição(ões) no CPF${num(b.valorRestricoes)?' somando '+R(b.valorRestricoes):''}`);else if(b.data)ok.push('Sem restrições');
+  if(+b.protestos>0)alertas.push(b.protestos+' protesto(s)');if(+b.processos>0)alertas.push(b.processos+' processo(s) judicial(is)');
+  const faltam=DOCS_AN.filter(([k])=>!(a.docs||{})[k]).length;if(faltam)alertas.push(faltam+' documento(s) pendente(s)');
+  let sug='pendente';if(b.data&&custo&&renda){const graves=(+b.restricoes>0)+(+b.protestos>0)+(sc!=null&&sc<400)+(ratio<2);sug=graves>=2?'reprovado':(graves===1||ratio<3||(sc!=null&&sc<600))?'garantia':'aprovado'}
+  return {custo,renda,ratio,alertas,ok,sug}}
+function crmAnalises(){
+  if(!S.analises.length)return '<div class="empty">Nenhuma análise ainda. Abra um interessado no CRM e clique em “Análise de cadastro”, ou crie uma nova aqui.<div class="acts" style="justify-content:center;margin-top:10px"><button class="p" data-a="nova-analise">Nova análise</button></div></div>';
+  const l=[...S.analises].sort((a,b)=>(a.criado||'')<(b.criado||'')?1:-1);
+  return `<div class="acts" style="justify-content:flex-start;margin-bottom:10px"><button class="p" data-a="nova-analise">Nova análise</button></div><div class="scroll"><table class="stack"><thead><tr><th>Pretendente</th><th>Imóvel</th><th class="n">Renda / custo</th><th>Birô</th><th>Parecer</th><th></th></tr></thead><tbody>${l.map(a=>{const v=avaliar(a),b=a.bureau||{};return `<tr><td><b>${esc(a.nome)}</b><div class="sub">${esc(a.cpf)}${a.cpf&&!cpfValido(a.cpf)?' <span class="tag bad">inválido</span>':''}</div></td><td>${esc(imoLabel(by('imoveis',a.imovelId)))}</td><td class="n">${v.custo&&v.renda?v.ratio.toFixed(1).replace('.',',')+'×':'—'}<div class="sub">${R(v.renda)} / ${R(v.custo)}</div></td><td>${b.data?`${b.score!=null&&b.score!==''?'Score '+esc(b.score):''}${+b.restricoes>0?` <span class="tag bad">${esc(b.restricoes)} restrição(ões)</span>`:' <span class="tag ok">sem restrições</span>'}<div class="sub">${esc(b.fonte||'')} · ${fd(b.data)}</div>`:'<span class="sub">não consultado</span>'}</td><td><span class="tag ${a.parecer==='aprovado'?'ok':a.parecer==='reprovado'?'bad':a.parecer==='garantia'?'warn':''}">${esc(PAR_N[a.parecer||'pendente'])}</span>${(a.parecer||'pendente')==='pendente'&&v.sug!=='pendente'?`<div class="sub">sugestão: ${esc(PAR_N[v.sug])}</div>`:''}</td><td class="acts"><button class="s" data-a="ed-analise" data-id="${esc(a.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table></div>`}
+function formAnalise(a={}){
+  const b=a.bureau||{},d=a.docs||{},v=avaliar(a);
+  open(a.id?'Análise de cadastro: '+(a.nome||''):'Nova análise de cadastro',`<div class="fg">${inp('nome','Nome do pretendente',a.nome,'text','rw')}${inp('cpf','CPF / CNPJ',a.cpf)}${inp('nasc','Nascimento',a.nasc,'date')}${inp('tel','Telefone',a.tel)}${inp('profissao','Profissão / empresa',a.profissao)}${inp('renda','Renda mensal comprovada (R$)',a.renda,'number')}${inp('rendaCompl','Renda de quem compõe (R$)',a.rendaCompl,'number')}${sel('imovelId','Imóvel pretendido',[['','—'],...S.imoveis.map(i=>[i.id,imoLabel(i)+' · '+R(i.aluguel)])],a.imovelId,'w')}${inp('aluguel','Aluguel negociado (R$, se diferente)',a.aluguel,'number')}
+<label class="ck w"><input type="checkbox" name="consentimento" ${a.consentimento?'checked':''}> O pretendente autorizou a consulta do CPF (LGPD)</label>${inp('consentData','Data da autorização',a.consentData||'','date')}
+<div class="w"><b>Documentos recebidos</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px;margin-top:6px">${DOCS_AN.map(([k,t])=>`<label class="ck"><input type="checkbox" name="doc_${k}" ${d[k]?'checked':''}> ${t}</label>`).join('')}</div></div>
+<div class="w" style="margin-top:6px"><b>Consulta ao birô de crédito</b><p class="sub" style="margin:2px 0 6px">Faça a consulta no site do seu fornecedor (Serasa, Boa Vista, Direct Data…) e envie o PDF do relatório: o Claude preenche os campos abaixo.</p><label>Relatório em PDF<input type="file" id="bureauIn" accept="application/pdf,image/png,image/jpeg"></label><div class="calc" id="bureauSt" hidden></div>${a.relatorioId?`<p class="sub"><a href="/_blob/${encodeURIComponent(a.relatorioId)}" target="_blank" rel="noopener">Ver relatório guardado</a></p>`:''}</div>
+${inp('b_fonte','Fornecedor da consulta',b.fonte)}${inp('b_data','Data da consulta',b.data,'date')}${inp('b_score','Score',b.score,'number')}${inp('b_restricoes','Restrições (quantidade)',b.restricoes,'number')}${inp('b_valorRestricoes','Valor das restrições (R$)',b.valorRestricoes,'number')}${inp('b_protestos','Protestos',b.protestos,'number')}${inp('b_processos','Processos judiciais',b.processos,'number')}${txt('b_obs','Resumo do relatório',b.obs)}
+<input type="hidden" name="relatorioId" value="${esc(a.relatorioId||'')}">
+<div class="w calc" id="anaCalc"></div>
+${sel('parecer','Parecer',PARECER,a.parecer||'pendente')}${inp('responsavel','Analisado por',a.responsavel)}${txt('parecerObs','Justificativa / condições',a.parecerObs)}</div>
+${a.id?`<div class="dfoot" style="justify-content:flex-start"><button type="button" data-a="termo-lgpd" data-id="${esc(a.id)}">Termo de autorização para assinar</button><button type="button" class="d" data-a="del-analise" data-id="${esc(a.id)}">Excluir análise</button></div>`:'<p class="sub">Depois de salvar, você pode gerar o termo de autorização para o pretendente assinar.</p>'}`,async f=>{
+    const o={...a,nome:f.nome,cpf:f.cpf,nasc:f.nasc,tel:f.tel,profissao:f.profissao,renda:num(f.renda),rendaCompl:num(f.rendaCompl),imovelId:f.imovelId,aluguel:num(f.aluguel),consentimento:!!f.consentimento,consentData:f.consentData,docs:Object.fromEntries(DOCS_AN.map(([k])=>[k,!!f['doc_'+k]])),bureau:{fonte:f.b_fonte,data:f.b_data,score:f.b_score===''?null:num(f.b_score),restricoes:+f.b_restricoes||0,valorRestricoes:num(f.b_valorRestricoes),protestos:+f.b_protestos||0,processos:+f.b_processos||0,obs:f.b_obs},relatorioId:f.relatorioId,parecer:f.parecer,responsavel:f.responsavel,parecerObs:f.parecerObs,criado:a.criado||today()};
+    if(o.parecer!==(a.parecer||'pendente')&&o.parecer!=='pendente')o.parecerData=today();
+    await safe(async()=>{const id=await save('analises',o);const ld=o.leadId&&by('leads',o.leadId);
+      if(ld&&o.parecer!==(a.parecer||'pendente')){const et=o.parecer==='reprovado'?'perdido':ld.etapa==='analise'||ld.etapa==='proposta'?(o.parecer==='pendente'?'analise':'analise'):ld.etapa;await save('leads',{...ld,etapa:o.parecer==='reprovado'?'perdido':ld.etapa,historico:[...(ld.historico||[]),{data:today(),tipo:'Nota',texto:'Análise de cadastro: '+PAR_N[o.parecer]+(o.parecerObs?' · '+o.parecerObs:'')}],...(o.parecer==='reprovado'?{fechadoEm:today(),motivo:'Reprovado na análise'}:{})})}},'Análise salva')},'Salvar análise');
+  const upd=()=>{const f=Object.fromEntries(new FormData(frm));const x=avaliar({...a,renda:f.renda,rendaCompl:f.rendaCompl,imovelId:f.imovelId,aluguel:f.aluguel,cpf:f.cpf,consentimento:frm.consentimento.checked,docs:Object.fromEntries(DOCS_AN.map(([k])=>[k,frm['doc_'+k].checked])),bureau:{data:f.b_data,score:f.b_score===''?null:f.b_score,restricoes:f.b_restricoes,valorRestricoes:f.b_valorRestricoes,protestos:f.b_protestos,processos:f.b_processos}});
+    $('#anaCalc').innerHTML=`<b>Resumo automático</b>${x.ok.map(t=>`<div style="color:var(--ok)">✓ ${esc(t)}</div>`).join('')}${x.alertas.map(t=>`<div style="color:var(--bad)">! ${esc(t)}</div>`).join('')}<div><b>Sugestão: ${esc(PAR_N[x.sug])}</b></div><div class="sub">A sugestão é só um apoio: o parecer final é seu.</div>`};
+  frm.addEventListener('input',upd);frm.addEventListener('change',upd);upd();
+}
+async function lerBureau(file){
+  const st=$('#bureauSt'),say=t=>{st.hidden=false;st.textContent=t};
+  if(!sampleFn)return say('A leitura automática só funciona aberta no Claude. Preencha os campos à mão.');
+  impCtl=new AbortController();
+  try{let txt='',images;
+    if(file.type==='application/pdf'){say('Abrindo o relatório…');await loadScript('lib/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdf.worker.min.js',location.href).href;
+      const pdf=await pdfjsLib.getDocument({data:(await file.arrayBuffer()).slice(0)}).promise;for(let i=1;i<=Math.min(pdf.numPages,40);i++){const tc=await(await pdf.getPage(i)).getTextContent();txt+='\n'+tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')}
+      if(txt.replace(/\s/g,'').length<200){const lim=await sampleFn.limits().catch(()=>null);if(!lim?.images)return say('Relatório sem texto legível. Preencha os campos à mão.');images=[];for(let i=1;i<=Math.min(pdf.numPages,lim.images.maxCount||5,6);i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;images.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}}}
+    else images=[file];
+    say('O Claude está lendo o relatório…');
+    const opt={signal:impCtl.signal,modelTier:'default'};if(images)opt.images=images;
+    const r=await sampleFn.json(`Você lê relatórios de consulta de CPF/CNPJ de birôs de crédito brasileiros (Serasa, Boa Vista/SCPC, SPC, Direct Data, Quod etc.) para análise de locação. ${images?'O relatório está nas imagens anexas.':''} Responda SOMENTE com JSON:
+{"fonte":"nome do birô","data":"AAAA-MM-DD da consulta","nome":"","cpf":"","nasc":"AAAA-MM-DD","score":número ou null,"restricoes":quantidade de pendências/negativações,"valorRestricoes":valor total em reais,"protestos":quantidade,"processos":quantidade de ações judiciais,"renda":renda estimada em reais ou null,"obs":"resumo objetivo em até 400 caracteres: principais pendências, credores, datas"}
+Use null quando não houver a informação e 0 quando o relatório disser que não há ocorrências. Nunca invente.${images?'':'\n\nRELATÓRIO:\n'+txt.slice(0,150000)}`,opt);
+    const set=(n,v)=>{if(v!=null&&v!==''&&frm[n])frm[n].value=v};
+    set('b_fonte',r.fonte);set('b_data',/^\d{4}-\d{2}-\d{2}$/.test(r.data||'')?r.data:today());set('b_score',r.score);set('b_restricoes',r.restricoes);set('b_valorRestricoes',r.valorRestricoes);set('b_protestos',r.protestos);set('b_processos',r.processos);set('b_obs',r.obs);
+    if(!frm.nome.value)set('nome',r.nome);if(!frm.cpf.value)set('cpf',r.cpf);if(!frm.nasc.value&&/^\d{4}-\d{2}-\d{2}$/.test(r.nasc||''))set('nasc',r.nasc);
+    if(assetsNs){try{const u=await assetsNs.upload(file);frm.relatorioId.value=u.id}catch(e){}}
+    frm.dispatchEvent(new Event('input'));say('Relatório lido. Confira os campos e clique em Salvar análise.'+(cpfValido(frm.cpf.value)||!frm.cpf.value?'':' Atenção: o CPF do relatório não confere.'));
+    if(r.cpf&&frm.cpf.value&&digits(r.cpf)!==digits(frm.cpf.value))say('Atenção: o CPF do relatório ('+r.cpf+') é diferente do CPF da ficha. Confira.');
+  }catch(e){say(e?.code==='cancelled'?'Leitura cancelada.':e?.code==='not_granted'?'A leitura pelo Claude não foi autorizada.':'Não consegui ler o relatório. Preencha os campos à mão.');console.error(e)}}
+function termoLgpd(f){const e=cfg();
+  const corpo=`<p>Eu, <b>${esc(f.nome||'____________________________')}</b>, CPF/CNPJ ${esc(f.cpf||'______________')}, autorizo ${esc(e.nome||'a imobiliária')}${e.cnpj?', CNPJ '+esc(e.cnpj):''} a consultar meus dados cadastrais e de crédito em birôs de proteção ao crédito e em bases públicas, exclusivamente para análise da minha proposta de locação${f.imovelId?' do imóvel situado em '+esc(by('imoveis',f.imovelId)?.endereco||''):''}.</p><p>Estou ciente de que os dados serão tratados conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), guardados apenas pelo tempo necessário e não compartilhados para outros fins, e de que posso pedir acesso, correção ou exclusão a qualquer momento.</p><p style="text-align:right">${esc(e.cidade?e.cidade+', ':'')}${dataExt()}</p><div style="margin-top:48px;text-align:center"><div style="display:inline-block;min-width:280px;border-top:1px solid #333;padding-top:4px">${esc(f.nome||'Assinatura do pretendente')}</div></div>`;
+  showDoc('Autorização de consulta',timbrado('AUTORIZAÇÃO DE CONSULTA','',corpo),'autorizacao-consulta.html','')}
+document.addEventListener('change',e=>{if(e.target.id==='bureauIn'&&e.target.files[0])lerBureau(e.target.files[0])});
+
+/* ---------- exportação ---------- */
+const csv=()=>relData?[relData.head,...relData.rows].map(r=>r.map(c=>typeof c==='number'?c.toFixed(2).replace('.',','):'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'):'';
+async function baixar(name,text,type='text/plain'){if(!dl){await copiar(text);return}try{await dl.save({filename:name,data:new Blob(['\ufeff'+text],{type:type+';charset=utf-8'})})}catch(e){try{await dl.save({filename:name,data:'\ufeff'+text})}catch(e2){toast('Download não concluído');}}}
+async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não foi possível copiar')}}
+
+/* ---------- exemplo ---------- */
+async function exemplo(){
+  const t=today(),mk=(o)=>({...o,id:uid(),exemplo:true});
+  const p1=mk({nome:'Maria Helena Costa',tipo:'proprietario',doc:'123.456.789-00',tel:'(11) 98888-1111',email:'maria@exemplo.com',pix:'maria@exemplo.com'}),p2=mk({nome:'Roberto Almeida',tipo:'proprietario',doc:'987.654.321-00',tel:'(11) 97777-2222',pix:'CPF 987.654.321-00'});
+  const i1=mk({nome:'Ana Paula Souza',tipo:'inquilino',doc:'111.222.333-44',tel:'(11) 96666-3333',email:'ana@exemplo.com'}),i2=mk({nome:'Carlos Eduardo Lima',tipo:'inquilino',doc:'555.666.777-88',tel:'(11) 95555-4444'}),i3=mk({nome:'Padaria Bom Pão Ltda',tipo:'inquilino',doc:'12.345.678/0001-90',tel:'(11) 3333-5555'}),f1=mk({nome:'José Ferreira',tipo:'fiador',doc:'222.333.444-55',tel:'(11) 94444-6666'});
+  const m1=mk({codigo:'IM-001',tipo:'Apartamento',endereco:'Rua das Flores, 120, ap. 32',bairro:'Centro',cidade:'São Paulo',uf:'SP',proprietarioId:p1.id,aluguel:2200,condominio:650,quartos:2,area:68,situacao:'disponivel'}),m2=mk({codigo:'IM-002',tipo:'Casa',endereco:'Av. Brasil, 845',bairro:'Jardim América',cidade:'São Paulo',uf:'SP',proprietarioId:p1.id,aluguel:3500,quartos:3,area:140,situacao:'disponivel'}),m3=mk({codigo:'IM-003',tipo:'Loja',endereco:'Rua do Comércio, 30',bairro:'Centro',cidade:'São Paulo',uf:'SP',proprietarioId:p2.id,aluguel:4800,area:90,situacao:'disponivel'}),m4=mk({codigo:'IM-004',tipo:'Kitnet',endereco:'Rua Sete, 77, casa 2',bairro:'Vila Nova',cidade:'São Paulo',uf:'SP',proprietarioId:p2.id,aluguel:1100,quartos:1,area:30,situacao:'disponivel'});
+  const c1=mk({imovelId:m1.id,inquilinoId:i1.id,garantia:'Fiador',fiadorId:f1.id,inicio:addM(t,-8),meses:30,aluguel:2200,diaVenc:10,taxaAdm:10,multa:10,juros:1,indice:'IGP-M',status:'ativo'}),c2=mk({imovelId:m2.id,inquilinoId:i2.id,garantia:'Seguro fiança',inicio:addM(t,-11),meses:12,aluguel:3500,diaVenc:5,taxaAdm:8,multa:10,juros:1,indice:'IPCA',status:'ativo'}),c3=mk({imovelId:m3.id,inquilinoId:i3.id,garantia:'Caução',caucao:14400,inicio:addM(t,-5),meses:60,aluguel:4800,diaVenc:15,taxaAdm:10,multa:10,juros:1,indice:'IGP-M',status:'ativo'});
+  await safe(async()=>{
+    for(const x of [p1,p2,i1,i2,i3,f1])await save('clientes',x);
+    for(const x of [m1,m2,m3,m4])await save('imoveis',x);
+    for(const c of [c1,c2,c3]){await save('contratos',c);const im=[m1,m2,m3].find(m=>m.id===c.imovelId);
+      let m=ym(addM(c.inicio,1));const fim=ym(addM(t,2));
+      while(m<=fim){const venc=m+'-'+pad(c.diaVenc);const late=c===c2&&venc<t&&venc>=addM(t,-2);const paid=venc<t&&!late;const id=uid();
+        await save('lancamentos',{id,tipo:'receita',cat:'Aluguel',desc:'Aluguel '+mesNome(m)+' · '+im.codigo,contratoId:c.id,imovelId:c.imovelId,clienteId:c.inquilinoId,comp:m,venc,valor:c.aluguel,pago:paid,dataPag:paid?venc:null,valorPago:paid?c.aluguel:null,forma:paid?'PIX':null,exemplo:true});
+        if(paid){const prop=im.proprietarioId;await save('lancamentos',{tipo:'despesa',cat:'Repasse ao proprietário',desc:'Repasse '+mesNome(m)+' · '+im.codigo,contratoId:c.id,imovelId:c.imovelId,clienteId:prop,origemId:id,comp:m,venc:addD(venc,5),valor:r2(c.aluguel*(1-c.taxaAdm/100)),pago:addD(venc,5)<t,dataPag:addD(venc,5)<t?addD(venc,5):null,valorPago:addD(venc,5)<t?r2(c.aluguel*(1-c.taxaAdm/100)):null,forma:'PIX',exemplo:true})}
+        m=ym(addM(m+'-01',1))}}
+    await save('lancamentos',{tipo:'despesa',cat:'Manutenção',desc:'Conserto hidráulico',imovelId:m1.id,clienteId:'',venc:addD(t,-12),valor:380,pago:true,dataPag:addD(t,-12),valorPago:380,forma:'PIX',exemplo:true});
+    await save('lancamentos',{tipo:'despesa',cat:'Despesas administrativas',desc:'Sistema e internet do escritório',venc:addD(t,-3),valor:250,pago:true,dataPag:addD(t,-3),valorPago:250,forma:'Boleto',exemplo:true});
+    await save('lancamentos',{tipo:'receita',cat:'Taxa de intermediação',desc:'Intermediação locação IM-003',imovelId:m3.id,venc:addM(t,-5),valor:4800,pago:true,dataPag:addM(t,-5),valorPago:4800,forma:'PIX',exemplo:true});
+    const L1=mk({nome:'Juliana Martins',tel:'(11) 91234-5678',email:'juliana@exemplo.com',interesse:'locar',origem:'Portal imobiliário',etapa:'visita',tipoImovel:'Kitnet',orcamento:1300,quartos:1,bairros:'Vila Nova, Centro',responsavel:'Paulo',proxData:addD(t,1),proxAcao:'Visita IM-004',criado:addD(t,-6),historico:[{data:addD(t,-6),tipo:'WhatsApp',texto:'Procura kitnet perto do metrô, muda em janeiro.'},{data:addD(t,-2),tipo:'Ligação',texto:'Gostou das fotos do IM-004, marcou visita.'}]});
+    const L2=mk({nome:'Ricardo Nunes',tel:'(11) 92345-6789',interesse:'locar',origem:'Indicação',etapa:'novo',orcamento:3000,quartos:2,bairros:'Jardim América',proxData:addD(t,-1),proxAcao:'Primeiro contato',criado:addD(t,-2),historico:[]});
+    const L3=mk({nome:'Beatriz Ramos',tel:'(11) 93456-7890',interesse:'locar',origem:'Site',etapa:'proposta',orcamento:1200,tipoImovel:'Kitnet',responsavel:'Paulo',proxData:t,proxAcao:'Retorno sobre a proposta',criado:addD(t,-15),historico:[{data:addD(t,-15),tipo:'E-mail',texto:'Pediu informações do IM-004.'},{data:addD(t,-4),tipo:'Proposta',texto:'Ofereceu R$ 1.050. Aguardando proprietário.'}]});
+    const L4=mk({nome:'Sérgio Tavares',tel:'(11) 94567-8901',interesse:'captar',origem:'Placa',etapa:'contato',proxData:addD(t,3),proxAcao:'Avaliar apartamento',criado:addD(t,-3),historico:[{data:addD(t,-3),tipo:'Ligação',texto:'Tem um apartamento de 2 quartos para alugar no Centro.'}]});
+    const L5=mk({nome:'Camila Duarte',tel:'(11) 95678-9012',interesse:'locar',origem:'Instagram',etapa:'fechado',criado:addD(t,-40),fechadoEm:addD(t,-10),historico:[]});
+    const L6=mk({nome:'Marcos Vieira',tel:'(11) 96789-0123',interesse:'locar',origem:'Portal imobiliário',etapa:'perdido',motivo:'Achou mais barato',criado:addD(t,-30),fechadoEm:addD(t,-20),historico:[]});
+    for(const x of [L1,L2,L3,L4,L5,L6])await save('leads',x);
+    await save('tarefas',{titulo:'Visita IM-004 com Juliana',tipo:'Visita',data:addD(t,1),hora:'10:00',leadId:L1.id,imovelId:m4.id,feito:false,exemplo:true});
+    await save('tarefas',{titulo:'Avaliar apartamento do Sérgio',tipo:'Reunião',data:addD(t,3),hora:'15:00',leadId:L4.id,feito:false,exemplo:true});
+    await save('tarefas',{titulo:'Cobrar aluguel atrasado do Carlos',tipo:'Cobrança',data:addD(t,-1),clienteId:i2.id,feito:false,exemplo:true});
+    await save('tarefas',{titulo:'Vistoria de saída IM-002',tipo:'Vistoria',data:addD(t,20),imovelId:m2.id,feito:false,exemplo:true});
+  },'Dados de exemplo carregados');
+}
+async function limparExemplo(){await safe(async()=>{for(const c of COLS)for(const x of S[c].filter(x=>x.exemplo))await del(c,x.id)},'Dados de exemplo apagados')}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  const L=()=>by('lancamentos',id),C=()=>by('contratos',id);
+  switch(a){
+    case 'fechar':close();break;
+    case 'novo-cli':formCli();break;case 'ed-cli':formCli(by('clientes',id));break;
+    case 'del-cli':{const c=by('clientes',id);if(S.imoveis.some(i=>i.proprietarioId===id)||S.contratos.some(x=>x.status==='ativo'&&(x.inquilinoId===id||x.fiadorId===id)))return toast('Cliente tem imóvel ou contrato ativo: não pode ser excluído');confirmar('Excluir o cliente '+c.nome+'?',()=>safe(()=>del('clientes',id),'Cliente excluído'));break}
+    case 'novo-imo':formImo();break;case 'ed-imo':formImo(by('imoveis',id));break;
+    case 'del-imo':{if(S.contratos.some(x=>x.imovelId===id))return toast('Imóvel tem contratos: encerre e exclua os contratos antes');confirmar('Excluir este imóvel?',()=>safe(()=>del('imoveis',id),'Imóvel excluído'));break}
+    case 'novo-contrato':formContrato({},b.dataset.im);break;case 'ed-contrato':formContrato(C());break;
+    case 'del-contrato':confirmar('Excluir o contrato e todos os seus lançamentos?',()=>safe(async()=>{for(const l of S.lancamentos.filter(l=>l.contratoId===id))await del('lancamentos',l.id);await del('contratos',id)},'Contrato excluído'));break;
+    case 'gerar':open('Gerar cobranças',`<p>Cria as cobranças mensais de aluguel ainda não geradas, a partir do mês atual e até o fim do contrato (${fd(fimContrato(C()))}).</p><div class="fg">${inp('n','Quantos meses à frente',12,'number','r')}</div>`,async f=>{await safe(()=>gerar(C(),Math.max(1,+f.n||12)))},'Gerar');break;
+    case 'reajuste':formReajuste(C());break;case 'renovar':formRenovar(C());break;case 'encerrar':formEncerrar(C());break;
+    case 'novo-lanc':formLanc({tipo:b.dataset.t});break;case 'ed-lanc':formLanc(L());break;
+    case 'del-lanc':close();confirmar('Excluir este lançamento?',()=>safe(()=>del('lancamentos',id),'Lançamento excluído'));break;
+    case 'baixa':formBaixa(L());break;
+    case 'estornar':confirmar('Desfazer a baixa deste lançamento? Ele volta a ficar em aberto.',()=>safe(()=>save('lancamentos',{...L(),pago:false,dataPag:null,valorPago:null,desconto:0}),'Baixa desfeita'),'Estornar');break;
+    case 'recibo':recibo(L());break;
+    case 'fatura':fatura(L());break;
+    case 'crmv':crmView=b.dataset.v;if(cur!=='crm'){location.hash='crm';break}document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===crmView));$('#crmf').hidden=crmView!=='lista';body();break;
+    case 'novo-lead':formLead();break;case 'ed-lead':formLead(by('leads',id));break;case 'ver-lead':verLead(by('leads',id));break;
+    case 'lead-mv':{const ld=by('leads',id),i=ETAPAS.findIndex(e=>e[0]===(ld.etapa||'novo'))+(+b.dataset.d);if(i>=0&&i<ETAPAS.length)moverLead(ld,ETAPAS[i][0]);break}
+    case 'del-lead':close();confirmar('Excluir este interessado e seu histórico?',()=>safe(()=>del('leads',id),'Interessado excluído'));break;
+    case 'lead-visita':close();formTarefa({tipo:'Visita',data:addD(today(),1),leadId:id,imovelId:by('leads',id)?.imovelId||compat(by('leads',id))[0]?.id||''});break;
+    case 'lead-converter':close();converterLead(by('leads',id));break;
+    case 'lead-captar':close();captarLead(by('leads',id));break;
+    case 'nova-analise':formAnalise();break;case 'ed-analise':formAnalise(by('analises',id));break;
+    case 'lead-analise':{close();const ld=by('leads',id),ex=S.analises.find(a=>a.leadId===id);if(ex){formAnalise(ex);break}if(ld&&['novo','contato','visita','proposta'].includes(ld.etapa||'novo'))moverLead(ld,'analise');formAnalise({leadId:id,nome:ld.nome,tel:ld.tel,imovelId:ld.imovelId||compat(ld)[0]?.id||''});break}
+    case 'termo-lgpd':termoLgpd(by('analises',id));break;
+    case 'del-analise':close();confirmar('Excluir esta análise?',()=>safe(()=>del('analises',id),'Análise excluída'));break;
+    case 'nova-tarefa':formTarefa();break;case 'ed-tarefa':formTarefa(by('tarefas',id));break;
+    case 'tar-ok':safe(()=>save('tarefas',{...by('tarefas',id),feito:true,feitoEm:today()}),'Tarefa concluída');break;
+    case 'tar-reabrir':safe(()=>save('tarefas',{...by('tarefas',id),feito:false}));break;
+    case 'del-tarefa':close();confirmar('Excluir esta tarefa?',()=>safe(()=>del('tarefas',id),'Tarefa excluída'));break;
+    case 'importar':formImport();break;
+    case 'imp-stop':impCtl?.abort();break;
+    case 'copy-pix':copiar(b.dataset.v);break;
+    case 'dl-fatura':baixar(b.dataset.f,$('#fat').dataset.doc,'text/html');break;
+    case 'reaj-todos':reajTodos();break;
+    case 'rel':rel=b.dataset.r;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===rel));body();break;
+    case 'csv':body();baixar('relatorio-'+rel+'-'+today()+'.csv',csv(),'text/csv');break;
+    case 'copiar':body();copiar(relData?[relData.head,...relData.rows].map(r=>r.map(c=>typeof c==='number'?c.toFixed(2).replace('.',','):c).join('\t')).join('\n'):'');break;
+    case 'extrato-txt':extratoTxt(id);break;
+    case 'copy-txt':copiar($('#doc').dataset.txt);break;
+    case 'dl-doc':baixar(b.dataset.f,$('#doc').dataset.doc,'text/html');break;
+    case 'rm-logo':{const f=$('#fEmp');f.logo.value='';$('#logoPrev').innerHTML='<span class="sub">Sem logotipo</span>';break}
+    case 'prev-timb':showDoc('Papel timbrado',timbrado('MODELO DE DOCUMENTO','0001','<p>Assim ficam o cabeçalho e o rodapé das faturas, recibos e prestações de contas.</p>'+assinatura()),'modelo-timbrado.html','');break;
+    case 'exemplo':if(S.clientes.some(c=>c.exemplo))return toast('Os dados de exemplo já estão carregados');exemplo();break;
+    case 'limpar-exemplo':confirmar('Apagar todos os registros marcados como exemplo?',limparExemplo,'Apagar');break;
+    case 'backup':baixar('locacoes-backup-'+today()+'.json',JSON.stringify(S,null,1),'application/json');break;
+  }
+});
+document.addEventListener('input',e=>{if(e.target.closest('#main .bar'))body()});
+document.addEventListener('change',e=>{if(e.target.closest('#main .bar')&&!e.target.matches('input[type=search],input[type=text]'))body()});
+
+/* ---------- conexão ---------- */
+route();
+const tmo=setTimeout(()=>{if(!live){demoMsg=true;$('#st').textContent='Sem conexão com o banco de dados';const w=$('#warn');if(w)w.outerHTML=warn()}},10000);
+(async()=>{
+  try{const c=window.claude;db=c?await c.use('db'):null;dl=c?await c.use('downloads'):null;c&&c.use('sample').then(x=>{sampleFn=x}).catch(()=>{});c&&c.use('assets').then(x=>{assetsNs=x}).catch(()=>{})}catch(e){db=null}
+  if(!db){clearTimeout(tmo);demoMsg=true;$('#st').textContent='Modo sem conexão';route();return}
+  for(const col of COLS){
+    db.collection(col).onSnapshot(s=>{S[col]=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)loaded.add(col);
+      if(loaded.size===COLS.length&&!live){live=true;clearTimeout(tmo);$('#st').textContent='Dados salvos na nuvem';route();return}
+      if(live)refresh();else if(s.docs.length)body()},err=>{console.error(err);clearTimeout(tmo);$('#st').textContent='Erro ao acessar os dados';});
+  }
+})();
+}
+</script>
+</body>
+</html>
