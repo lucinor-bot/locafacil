@@ -297,5 +297,23 @@
       throw { code: 'not_granted' };
     },
   };
+  // Aviso de nova versão publicada (confere a cada 5 minutos)
+  (() => {
+    const assinatura = async () => { const t = await (await fetch('/index.html', { cache: 'no-store' })).text(); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+    let inicial = null;
+    assinatura().then(h => { inicial = h; }).catch(() => { });
+    setInterval(async () => {
+      if (inicial == null || document.getElementById('lf-nova')) return;
+      try {
+        if (await assinatura() !== inicial) {
+          const b = document.createElement('div'); b.id = 'lf-nova';
+          b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--acc);color:light-dark(#fff,#08101f);padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 4px 16px #0004';
+          b.innerHTML = 'Há uma versão nova do LocaFácil. <button type="button" class="p" style="min-height:36px;background:var(--gold);border-color:var(--gold);color:#0b2a55">Atualizar</button>';
+          b.querySelector('button').onclick = () => location.reload();
+          document.body.appendChild(b);
+        }
+      } catch { }
+    }, 5 * 60 * 1000);
+  })();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrarLogin); else mostrarLogin();
 })();
