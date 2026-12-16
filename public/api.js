@@ -135,9 +135,46 @@
 
   /* ---------- IA ---------- */
   const paraDataURL = b => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(b); });
+  const MODO_IA = 'lf_modo_ia';
+  // Leitura "pelo meu Claude": o app copia o pedido, a pessoa cola no chat do Claude (assinatura) e cola a resposta de volta.
+  function pedirAoMeuClaude(prompt, temImagens, motivo) {
+    return new Promise((ok, falha) => {
+      let d = document.getElementById('lf-cc');
+      if (!d) { d = document.createElement('dialog'); d.id = 'lf-cc'; d.className = ''; d.style.cssText = 'width:min(640px,96vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:20px'; document.body.appendChild(d); }
+      d.innerHTML = `<div style="display:grid;gap:12px">
+        <h3 style="font-size:18px">Ler com o seu Claude</h3>
+        ${motivo ? `<p class="lf-err" style="margin:0">${esc(motivo)}</p>` : ''}
+        <ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px">
+          <li>Clique em <b>Copiar pedido</b>.</li>
+          <li>Abra <a href="https://claude.ai/new" target="_blank" rel="noopener">o Claude</a>${temImagens ? ', <b>anexe o PDF</b>' : ''} e cole o pedido na conversa.</li>
+          <li>Copie a resposta do Claude e cole abaixo.</li></ol>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="p" data-x="copiar">Copiar pedido</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir o Claude</a></div>
+        <label>Resposta do Claude<textarea rows="7" data-x="resp" placeholder='{"locadores": ...}'></textarea></label>
+        <div class="lf-err" data-x="msg"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-x="cancelar">Cancelar</button><button type="button" class="p" data-x="usar">Usar resposta</button></div></div>`;
+      const fim = () => { d.close(); };
+      d.onclick = async ev => {
+        const x = ev.target.dataset.x;
+        if (x === 'copiar') {
+          try { await navigator.clipboard.writeText(prompt); ev.target.textContent = 'Pedido copiado'; }
+          catch { const t = document.createElement('textarea'); t.value = prompt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ev.target.textContent = 'Pedido copiado'; }
+        }
+        if (x === 'cancelar') { fim(); falha({ code: 'cancelled' }); }
+        if (x === 'usar') {
+          const t = d.querySelector('[data-x=resp]').value.replace(/```(?:json)?/gi, '');
+          const i = t.indexOf('{'), j = t.lastIndexOf('}');
+          try { const r = JSON.parse(t.slice(i, j + 1)); fim(); ok(r); }
+          catch { d.querySelector('[data-x=msg]').textContent = 'Não reconheci a resposta. Copie a resposta inteira do Claude (o bloco que começa com { e termina com }).'; }
+        }
+      };
+      d.oncancel = () => falha({ code: 'cancelled' });
+      d.showModal();
+    });
+  }
   const sample = {
     async limits() { return { images: { maxCount: 8 } }; },
     async json(prompt, opt = {}) {
+      if (localStorage.getItem(MODO_IA) === 'meu') return pedirAoMeuClaude(prompt, !!(opt.images || []).length);
       const imagens = [];
       for (const b of opt.images || []) imagens.push(typeof b === 'string' ? b : await paraDataURL(b));
       try {
@@ -145,7 +182,8 @@
         return r.resultado;
       } catch (e) {
         if (e.name === 'AbortError') throw { code: 'cancelled' };
-        if (e.message && !['invalid_json', 'empty_completion', 'cancelled'].includes(e.code)) mostrarAviso(e.message);
+        if (['rate_limited', 'ia_error', 'not_granted', 'invalid_json', 'empty_completion', 'prompt_too_large'].includes(e.code))
+          return pedirAoMeuClaude(prompt, !!imagens.length, (['rate_limited', 'not_granted'].includes(e.code) && e.message ? e.message : 'A leitura automática não funcionou desta vez.') + ' Você pode ler com o seu Claude:');
         throw { code: e.code };
       }
     },
@@ -175,6 +213,7 @@
         <div class="row"><button type="button" data-a="sair">Sair</button><button type="button" data-a="fechar">Fechar</button></div></div>
       <section><h3>Trocar senha</h3><form class="row" data-f="senha"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Nova senha<input name="nova" type="password" minlength="8" required autocomplete="new-password"></label><button>Salvar</button></form></section>
       <section><h3>Leitura de PDF por IA</h3>
+        <label>Neste computador, ler PDFs com<select data-x="modo"><option value="auto">Leitura automática (${ia.provedor === 'claude' ? 'Claude pela API' : 'IA grátis do Cloudflare'})</option><option value="meu" ${localStorage.getItem(MODO_IA) === 'meu' ? 'selected' : ''}>Meu Claude (copiar e colar no chat, usa sua assinatura)</option></select></label>
         <small>${ia.provedor === 'claude' ? `Usando o Claude (${esc(ia.modelo)}), chave terminada em ${esc(ia.chaveFinal)}. O custo é cobrado na conta da API da imobiliária.` : 'Usando a IA gratuita do Cloudflare (cota diária). Para usar o Claude, cole uma chave de API criada em console.anthropic.com.'}</small>
         ${adm ? `<form class="row" data-f="ia"><label>Chave do Claude (sk-ant-…)<input name="chave" type="password" autocomplete="off" placeholder="${ia.chaveFinal ? '•••• ' + esc(ia.chaveFinal) : ''}"></label><label>Modelo<input name="modelo" value="${esc(ia.modelo || '')}"></label><button>Salvar</button>${ia.chaveFinal ? '<button type="button" class="d" data-a="semchave">Remover chave</button>' : ''}</form>` : ''}
       </section>
@@ -201,6 +240,7 @@
       } catch (e) { msg(e.message); }
     };
     d.onchange = async ev => {
+      if (ev.target.dataset.x === 'modo') { localStorage.setItem(MODO_IA, ev.target.value); msg('Preferência salva neste computador.'); return; }
       if (ev.target.dataset.a !== 'importar' || !ev.target.files[0]) return;
       try {
         const j = JSON.parse(await ev.target.files[0].text());
