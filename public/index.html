@@ -480,11 +480,17 @@ async function relPdf(){
   }catch(err){console.error(err);toast('Não foi possível gerar o PDF')}}
 async function docPdf(el,nome){
   toast('Gerando PDF…');
-  try{const jsPDF=await libsPdf(true);const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:32px;box-sizing:content-box';box.innerHTML=el.innerHTML;document.body.appendChild(box);
+  try{const jsPDF=await libsPdf(true);const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:0 2px;box-sizing:content-box';box.innerHTML=el.innerHTML;document.body.appendChild(box);
     await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const bt=box.getBoundingClientRect().top,BW=box.offsetWidth,BH=box.offsetHeight;
+    const cortes=[...new Set([...box.querySelectorAll('tr,p,h1,h2,h3,li,img,div:not(:has(*))')].map(e=>Math.round(e.getBoundingClientRect().bottom-bt)))].sort((x,y)=>x-y);
     const cv=await html2canvas(box,{scale:2,backgroundColor:'#fff',useCORS:true});box.remove();
-    const doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),pxPorMm=cv.width/W,pagPx=Math.floor(H*pxPorMm);
-    for(let o=0,i=0;o<cv.height;o+=pagPx,i++){const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(pagPx,cv.height-o);c.getContext('2d').drawImage(cv,0,-o);if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,W,c.height/pxPorMm)}
+    const doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),MG=10,pxMm=BW/(W-2*MG),pagCss=(H-2*MG)*pxMm,k=cv.width/BW;
+    let o=0,i=0;while(o<BH-30||(i===0&&o<BH-1)){let fim=o+pagCss;if(fim>=BH-30)fim=Math.min(BH,fim);if(fim<BH){const c=cortes.filter(v=>v>o+40&&v<=fim);if(c.length)fim=c[c.length-1]}else fim=BH;
+      const h=Math.ceil((fim-o)*k),c=document.createElement('canvas');c.width=cv.width;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,-Math.round(o*k));
+      if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',MG,MG,W-2*MG,(fim-o)/pxMm);
+      o=fim;i++}
+    const P=doc.internal.getNumberOfPages();if(P>1)for(let j=1;j<=P;j++){doc.setPage(j);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`Página ${j} de ${P}`,W-MG,H-4,{align:'right'})}
     await salvarPdf(doc,nome)}catch(err){console.error(err);toast('Não foi possível gerar o PDF')}}
 function confirmar(msg,fn,label='Excluir'){open('Confirmar',`<p>${esc(msg)}</p>`,async()=>{await fn()},label)}
 
