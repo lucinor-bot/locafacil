@@ -337,7 +337,8 @@ function pixDe(c){const e=cfg(),d=c?.pixDestino||'imobiliaria';if(d==='imobiliar
   const pr=by('clientes',by('imoveis',c.imovelId)?.proprietarioId);return {chave:c.pixChave||(d==='proprietario'?pr?.pix:''),nome:c.pixNome||(d==='proprietario'?pr?.nome:e.nome),cidade:c.pixCidade||e.cidade,quem:d==='proprietario'?'proprietário':'imobiliária'}}
 const pixCampos=(d,px='')=>`${sel(px+'pixDestino','Recebimento do aluguel por PIX',PIXD,d.pixDestino||'imobiliaria','w')}${inp(px+'pixChave','Chave PIX deste contrato',d.pixChave)}${inp(px+'pixNome','Nome do recebedor',d.pixNome)}${inp(px+'pixCidade','Cidade do recebedor',d.pixCidade)}<p class="sub w" style="margin:0">Deixe a chave em branco para usar a da imobiliária ou, se escolher o proprietário, a chave PIX do cadastro dele. Quando o inquilino paga direto ao proprietário, o sistema não gera repasse e lança a taxa de administração a receber do proprietário.</p>`;
 const PRIM=[['normal','Cobrar só a taxa de administração'],['imobiliaria','1º aluguel inteiro fica com a imobiliária']];
-const primeiraComp=c=>c.pagoNaEntrada?ym(c.inicio):ym(addM(ym(c.inicio)+'-01',1));
+let _entRef=null,_ent=new Set();const temEntrada=c=>{if(_entRef!==S.lancamentos){_entRef=S.lancamentos;_ent=new Set();for(const l of S.lancamentos)if(l.cat==='Aluguel'&&l.contratoId&&l.comp){const ct=by('contratos',l.contratoId);if(ct&&l.comp===ym(ct.inicio))_ent.add(ct.id)}}return _ent.has(c.id)};
+const primeiraComp=c=>c.pagoNaEntrada||temEntrada(c)?ym(c.inicio):ym(addM(ym(c.inicio)+'-01',1));
 const ehPrimeiroAluguel=(l,c)=>c?.primeiroAluguel==='imobiliaria'&&l.cat==='Aluguel'&&l.comp===primeiraComp(c);
 function taxaDe(l){const c=by('contratos',l.contratoId);if(ehPrimeiroAluguel(l,c))return r2(num(l.valor));return r2(num(l.valor)*num(c?.taxaAdm??0)/100)}
 function encargos(l,c,data){const d=Math.max(0,diff(l.venc,data)),v=num(l.valor);if(!d||l.tipo!=='receita')return {dias:0,multa:0,juros:0,total:v};const multa=r2(v*num(c?.multa??10)/100),juros=r2(v*num(c?.juros??1)/100/30*d);return {dias:d,multa,juros,total:r2(v+multa+juros)}}
@@ -391,8 +392,18 @@ function formContrato(c={},imId){
     o.pagoNaEntrada=!!f.pagoNaEntrada;if(!o.pagoNaEntrada)delete o.dataEntrada;
     let id;await safe(async()=>{id=await save('contratos',o)},'Contrato salvo');
     if(id&&o.pagoNaEntrada){o.id=id;await registrarEntrada(o)}
+    if(id){o.id=id;setTimeout(async()=>{const n=await ajustarRepasses(o).catch(()=>0);if(n)toast(n+' repasse(s) ajustado(s) conforme o contrato')},800)}
     if(f.gerar&&id){o.id=id;await gerar(o,12)}})}
 // 1º aluguel pago na assinatura: lança o recebimento já pago, na competência do mês de entrada
+async function ajustarRepasses(c){// confere o repasse de cada aluguel já recebido pela imobiliária, conforme as regras atuais do contrato
+  const im=by('imoveis',c.imovelId),prop=im?.proprietarioId;let n=0;if(!prop||c.pixDestino==='proprietario')return 0;
+  for(const l of S.lancamentos.filter(l=>l.contratoId===c.id&&l.cat==='Aluguel'&&l.pago&&l.recebidoPor!=='proprietario')){
+    const tx=c.primeiroAluguel==='imobiliaria'&&l.comp===primeiraComp(c)?r2(num(l.valor)):r2(num(l.valor)*num(c.taxaAdm)/100),esp=r2(num(l.valor)-tx);
+    const reps=S.lancamentos.filter(r=>r.cat===REP&&r.origemId===l.id);
+    if(!reps.length&&esp>0){await save('lancamentos',{tipo:'despesa',cat:REP,desc:'Repasse '+(l.comp?mesNome(l.comp):'')+' · '+imoCompleto(im),contratoId:c.id,imovelId:c.imovelId,clienteId:prop,origemId:l.id,comp:l.comp,venc:addD(l.dataPag||today(),5),valor:esp,pago:false});n++}
+    else for(const r of reps.filter(r=>!r.pago)){if(esp<=0){await del('lancamentos',r.id);n++}else if(r2(num(r.valor))!==esp){await save('lancamentos',{...r,valor:esp});n++}}}
+  return n}
+async function migrarRepasses(){let n=0;for(const c of S.contratos.filter(c=>(c.pagoNaEntrada||temEntrada(c))&&!c.repAjuste1)){try{n+=await ajustarRepasses(c);await save('contratos',{...c,repAjuste1:true})}catch(e){console.warn(e)}}if(n)toast(n+' repasse(s) corrigido(s) nos contratos com 1º aluguel pago na entrada')}
 async function registrarEntrada(c){
   const comp=ym(c.inicio);if(S.lancamentos.some(l=>l.contratoId===c.id&&l.cat==='Aluguel'&&l.comp===comp))return;
   const im=by('imoveis',c.imovelId),dp=c.dataEntrada||c.inicio;
@@ -957,7 +968,7 @@ const tmo=setTimeout(()=>{if(!live){demoMsg=true;$('#st').textContent='Sem conex
   if(!db){clearTimeout(tmo);demoMsg=true;$('#st').textContent='Modo sem conexão';route();return}
   for(const col of COLS){
     db.collection(col).onSnapshot(s=>{S[col]=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)loaded.add(col);
-      if(loaded.size===COLS.length&&!live){live=true;clearTimeout(tmo);$('#st').textContent='Dados salvos na nuvem';route();return}
+      if(loaded.size===COLS.length&&!live){live=true;clearTimeout(tmo);$('#st').textContent='Dados salvos na nuvem';route();setTimeout(migrarRepasses,1500);return}
       if(live)refresh();else if(s.docs.length)body()},err=>{console.error(err);clearTimeout(tmo);$('#st').textContent='Erro ao acessar os dados';});
   }
 })();
