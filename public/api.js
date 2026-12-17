@@ -57,7 +57,8 @@
       <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
       <label>Senha<input name="senha" type="password" required minlength="${primeiro ? 8 : 1}" autocomplete="${primeiro ? 'new-password' : 'current-password'}"></label>
       <div class="lf-err" role="alert"></div>
-      <button class="p" type="submit">${primeiro ? 'Criar acesso e entrar' : 'Entrar'}</button></form>`;
+      <button class="p" type="submit">${primeiro ? 'Criar acesso e entrar' : 'Entrar'}</button>
+      <small style="text-align:center;color:#6b7280">Desenvolvido por <b>Lucinor Imóveis</b></small></form>`;
     const f = el.querySelector('form');
     f.onsubmit = async ev => {
       ev.preventDefault();
