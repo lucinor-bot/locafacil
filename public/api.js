@@ -31,6 +31,14 @@
 #lf-dlg table{width:100%;border-collapse:collapse;font-size:14px}`;
   document.head.appendChild(css);
 
+  /* botão "mostrar senha" em todos os campos de senha */
+  (()=>{const st=document.createElement('style');st.textContent='.lf-pw{position:relative;display:block}.lf-pw input{width:100%;padding-right:42px!important}.lf-pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0!important;background:transparent!important;padding:4px 8px!important;min-height:0!important;cursor:pointer;color:#5b6478;line-height:0;box-shadow:none!important}.lf-pw button:hover{color:#0b2a55}';document.head.appendChild(st);
+  const olho='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const fechado='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
+  const prep=()=>{for(const i of document.querySelectorAll('input[type=password]:not([data-pw])')){i.dataset.pw='1';const w=document.createElement('span');w.className='lf-pw';i.before(w);w.append(i);const b=document.createElement('button');b.type='button';b.title='Mostrar senha';b.setAttribute('aria-label','Mostrar senha');b.innerHTML=olho;w.append(b);
+    b.onclick=e=>{e.preventDefault();const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?fechado:olho;b.title=v?'Ocultar senha':'Mostrar senha';b.setAttribute('aria-label',b.title);i.focus()}}};
+  new MutationObserver(prep).observe(document.documentElement,{childList:true,subtree:true});prep()})();
+  
   /* ---------- login ---------- */
   let logado = null, aoLogar = [];
   const esperarLogin = () => logado ? Promise.resolve(logado) : new Promise(r => aoLogar.push(r));
